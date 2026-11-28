@@ -1,0 +1,1327 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>F1 Predictor – tipování závodů Formule 1</title>
+<meta name="description" content="Tipni si pódium Grand Prix, ulož tip a sleduj své body.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Titillium+Web:wght@600;700;900&display=swap">
+<style>
+:root {
+  /* Layout: one 72rem column under a sticky dark timing-bar header with a checkered strip; thin-ruled panels; the podium preview is the one bold visual. */
+  --bg: #F3F4F7;
+  --surface: #FFFFFF;
+  --surface-2: #E9ECF1;
+  --ink: #13151A;
+  --muted: #566070;
+  --line: #D3D8E0;
+  --line-strong: #2A2F38;
+  --accent: #C8203A;
+  --accent-hover: #A9172E;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #FBE8EB;
+  --band: #13151A;
+  --band-2: #1F232B;
+  --band-fg: #F3F4F7;
+  --band-muted: #A3AAB7;
+  --ok: #1D7148;
+  --ok-soft: #E2F1E9;
+  --pending: #7A5800;
+  --pending-soft: #FFF2CF;
+  --gold: #C99A1E;
+  --silver: #9AA3B0;
+  --bronze: #AD6A3C;
+  --focus: #2F6BFF;
+  --shadow: 0 1px 2px rgba(19, 21, 26, .05), 0 10px 28px rgba(19, 21, 26, .07);
+  --font-display: "Titillium Web", "Arial Narrow", Arial, system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --r: 6px;
+  --wrap: 72rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0D0F13; --surface: #161920; --surface-2: #1F232B; --ink: #ECEEF2; --muted: #A2AAB8;
+    --line: #2C313B; --line-strong: #8E97A6; --accent: #FF5468; --accent-hover: #FF7385; --accent-ink: #1A0609;
+    --accent-soft: #3A1820; --band: #08090C; --band-2: #171A21; --band-fg: #ECEEF2; --band-muted: #8F97A5;
+    --ok: #63D19A; --ok-soft: #12301F; --pending: #F0C25E; --pending-soft: #33290E;
+    --gold: #E2B640; --silver: #B4BCC8; --bronze: #D08A5A; --focus: #86A9FF; --shadow: none;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0D0F13; --surface: #161920; --surface-2: #1F232B; --ink: #ECEEF2; --muted: #A2AAB8;
+  --line: #2C313B; --line-strong: #8E97A6; --accent: #FF5468; --accent-hover: #FF7385; --accent-ink: #1A0609;
+  --accent-soft: #3A1820; --band: #08090C; --band-2: #171A21; --band-fg: #ECEEF2; --band-muted: #8F97A5;
+  --ok: #63D19A; --ok-soft: #12301F; --pending: #F0C25E; --pending-soft: #33290E;
+  --gold: #E2B640; --silver: #B4BCC8; --bronze: #D08A5A; --focus: #86A9FF; --shadow: none;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 1rem/1.55 var(--font-body);
+  min-height: calc(100svh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+}
+body::before {
+  content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px);
+  z-index: 40; background: var(--band);
+}
+h1, h2, h3 { font-family: var(--font-display); line-height: 1.1; margin: 0; text-wrap: balance; letter-spacing: -.005em; }
+h1 { font-size: clamp(2rem, 1.35rem + 2.6vw, 3.1rem); font-weight: 700; }
+h2 { font-size: 1.5rem; font-weight: 700; }
+h3 { font-size: 1.3rem; font-weight: 700; }
+p { margin: 0; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 2px; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.wrap {
+  width: 100%; max-width: calc(var(--wrap) + 2 * 16px); margin-inline: auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.eyebrow {
+  font: 600 .75rem/1.3 var(--font-display); text-transform: uppercase; letter-spacing: .12em; color: var(--muted);
+}
+.muted { color: var(--muted); }
+.small { font-size: .875rem; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* Skip link */
+.skip-link {
+  position: fixed; left: max(16px, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 8px);
+  z-index: 60; transform: translateY(-200%); background: var(--surface); color: var(--ink);
+  border: 2px solid var(--ink); padding: .5rem .9rem; font: 600 .9rem var(--font-body); border-radius: var(--r); cursor: pointer;
+}
+.skip-link:focus { transform: none; }
+
+/* Header */
+.site-header {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 30;
+  background: var(--band); color: var(--band-fg);
+}
+.header-inner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 64px; }
+.brand { display: inline-flex; align-items: center; gap: .65rem; text-decoration: none; color: var(--band-fg); padding: .35rem 0; }
+.brand-flag {
+  width: 26px; height: 26px; flex: none; border: 2px solid var(--band-fg); border-radius: 3px;
+  background: repeating-conic-gradient(var(--band-fg) 0 25%, var(--band) 0 50%) 0 0 / 11px 11px;
+}
+.brand-text { font: 900 1.15rem/1 var(--font-display); text-transform: uppercase; letter-spacing: .05em; }
+.brand-text span { color: var(--accent); }
+.main-nav ul { display: flex; align-items: center; gap: .25rem; list-style: none; margin: 0; padding: 0; }
+.main-nav a, .mobile-menu a {
+  display: inline-flex; align-items: center; gap: .45rem; text-decoration: none; color: var(--band-muted);
+  font: 600 .98rem/1 var(--font-body); padding: 0 .85rem; min-height: 46px; border-radius: var(--r); position: relative;
+}
+.main-nav a:hover { color: var(--band-fg); background: var(--band-2); }
+.main-nav a[aria-current="page"] { color: var(--band-fg); }
+.main-nav a[aria-current="page"]::after {
+  content: ""; position: absolute; left: .85rem; right: .85rem; bottom: .3rem; height: 3px; background: var(--accent); border-radius: 2px;
+}
+.nav-count {
+  min-width: 1.35rem; height: 1.35rem; padding: 0 .35rem; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--band-2); color: var(--band-fg); font: 700 .72rem/1 var(--font-body); font-variant-numeric: tabular-nums;
+}
+.menu-btn {
+  display: none; width: 44px; height: 44px; align-items: center; justify-content: center; border-radius: var(--r);
+  background: transparent; color: var(--band-fg); border: 1.5px solid var(--band-muted); cursor: pointer;
+}
+.menu-btn[aria-expanded="true"] { background: var(--band-fg); color: var(--band); border-color: var(--band-fg); }
+.checker { height: 6px; background: repeating-conic-gradient(var(--band-fg) 0 25%, var(--band) 0 50%) 0 0 / 12px 12px; opacity: .9; }
+.mobile-menu {
+  position: absolute; left: 0; right: 0; top: 100%; background: var(--surface); color: var(--ink);
+  border-bottom: 2px solid var(--line-strong); box-shadow: var(--shadow);
+}
+.mobile-menu ul { list-style: none; margin: 0; padding: 0; }
+.mobile-menu li + li { border-top: 1px solid var(--line); }
+.mobile-menu a {
+  display: flex; justify-content: space-between; color: var(--ink); font-size: 1.1rem; border-radius: 0;
+  padding: 1.1rem max(16px, env(safe-area-inset-right, 0px)) 1.1rem max(16px, env(safe-area-inset-left, 0px));
+}
+.mobile-menu a[aria-current="page"] { background: var(--surface-2); font-weight: 700; box-shadow: inset 4px 0 0 var(--accent); }
+.mobile-menu .nav-count { background: var(--surface-2); color: var(--ink); }
+.mobile-menu a[aria-current="page"] .nav-count { background: var(--surface); }
+.menu-backdrop { position: fixed; inset: 0; z-index: 25; background: rgba(8, 9, 12, .55); }
+
+/* Test bar */
+.test-bar { background: var(--accent); color: var(--accent-ink); }
+.test-bar .wrap { display: flex; align-items: center; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; padding-block: .55rem; }
+.test-bar p { font-size: .9rem; min-width: 0; }
+.test-bar strong { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .08em; margin-right: .4rem; }
+.test-bar button {
+  background: transparent; color: inherit; border: 1.5px solid currentColor; border-radius: var(--r);
+  font: 600 .85rem var(--font-body); padding: .35rem .7rem; cursor: pointer; min-height: 36px;
+}
+
+/* Main */
+main { flex: 1 0 auto; padding-block: 2.25rem 4rem; }
+main:focus { outline: none; }
+.view { display: flex; flex-direction: column; gap: 2.25rem; }
+.page-head { display: flex; flex-direction: column; gap: .6rem; max-width: 46rem; }
+.page-head .lead, .hero .lead { font-size: 1.1rem; color: var(--muted); }
+h1:focus { outline: none; }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; padding: 0 1.15rem;
+  border-radius: var(--r); border: 1.5px solid transparent; font: 600 .95rem/1.1 var(--font-body); text-decoration: none;
+  cursor: pointer; transition: background-color .15s, border-color .15s, color .15s; white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-dark { background: var(--ink); color: var(--bg); }
+.btn-dark:hover { background: var(--line-strong); }
+.btn-outline { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+.btn-outline:hover { background: var(--surface-2); }
+.btn-text { background: none; border: none; padding: .25rem 0; min-height: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+.btn-danger { background: transparent; border-color: var(--accent); color: var(--accent); }
+.btn-danger:hover { background: var(--accent-soft); }
+.btn-block { width: 100%; }
+.btn-sm { min-height: 36px; padding: 0 .8rem; font-size: .875rem; }
+
+/* Pills */
+.pill {
+  display: inline-flex; align-items: center; gap: .35rem; padding: .22rem .6rem; border-radius: 999px;
+  font: 600 .78rem/1.25 var(--font-body); border: 1px solid var(--line); color: var(--muted); background: var(--surface); white-space: nowrap;
+}
+.pill svg { flex: none; }
+.pill-done { color: var(--ok); background: var(--ok-soft); border-color: transparent; }
+.pill-ready { color: var(--muted); }
+.pill-tip { color: var(--accent); background: var(--accent-soft); border-color: transparent; }
+.pill-pts { color: var(--ink); background: var(--surface-2); border-color: transparent; font-variant-numeric: tabular-nums; }
+.pills { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+/* Hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 1.5rem 2.5rem; align-items: end; }
+.hero-copy { display: flex; flex-direction: column; gap: .75rem; min-width: 0; }
+.hero-side { display: flex; flex-direction: column; gap: .9rem; min-width: 0; }
+.next-race {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem 1rem; text-decoration: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.1rem; box-shadow: var(--shadow);
+}
+.next-race:hover { border-color: var(--line-strong); }
+.next-race strong { font: 700 1.35rem/1.15 var(--font-display); }
+.next-race .btn { grid-row: 1 / span 3; grid-column: 2; }
+.season { display: flex; flex-direction: column; gap: .45rem; }
+.season-bar { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; }
+.season-bar span { height: 10px; border-radius: 2px; background: var(--surface-2); border: 1px solid var(--line); }
+.season-bar span.done { background: var(--ink); border-color: var(--ink); }
+.season-bar span.next { background: var(--accent); border-color: var(--accent); }
+.season-meta { display: flex; justify-content: space-between; gap: 1rem; font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
+
+/* Variant A: cards */
+.race-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .875rem; }
+.race-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.1rem 1.1rem;
+  display: flex; flex-direction: column; gap: .55rem; min-width: 0; position: relative; transition: border-color .15s, box-shadow .15s;
+}
+.race-card:hover { border-color: var(--line-strong); }
+.race-card.has-tip { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.rc-top { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.rc-round { display: flex; flex-direction: column; }
+.rc-round b { font: 900 2.1rem/0.95 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.rc-cc { font: 700 .78rem/1 var(--font-display); letter-spacing: .1em; padding: .3rem .45rem; border: 1px solid var(--line); border-radius: 3px; color: var(--muted); }
+.rc-name { font: 700 1.3rem/1.15 var(--font-display); }
+.rc-place { color: var(--muted); font-size: .9rem; margin-top: -.35rem; }
+.rc-tip { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.rc-tip b { color: var(--ink); font-family: var(--font-display); letter-spacing: .04em; }
+.race-card .btn { margin-top: auto; }
+.rc-spacer { flex: 1; }
+
+/* Variant B: list */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line-strong); border-radius: var(--r); background: var(--surface); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th {
+  text-align: left; font: 600 .72rem/1.2 var(--font-display); text-transform: uppercase; letter-spacing: .1em;
+  color: var(--muted); background: var(--surface-2); padding: .75rem .9rem; white-space: nowrap;
+}
+td { padding: .8rem .9rem; border-top: 1px solid var(--line); vertical-align: middle; }
+.race-table td.c-round { font: 700 1.05rem var(--font-display); width: 4.5rem; }
+.race-table .r-name { font-weight: 700; display: block; }
+.race-table .r-sub { color: var(--muted); font-size: .85rem; display: block; }
+.race-table .r-sub-sm { display: none; }
+.race-table tr.has-tip td { background: var(--accent-soft); }
+.race-table .r-tip { font-family: var(--font-display); font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+.race-table td.c-act { text-align: right; width: 1%; white-space: nowrap; }
+.link-act { font-weight: 600; text-underline-offset: 3px; text-decoration-thickness: 2px; display: inline-block; padding: .35rem 0; }
+.link-act:hover { color: var(--accent); }
+
+/* Tip page */
+.crumbs a { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; text-decoration: none; padding: .25rem 0; }
+.crumbs a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.tip-head { display: flex; flex-direction: column; gap: .6rem; }
+.tip-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 1.4rem; box-shadow: var(--shadow); min-width: 0; }
+.panel-plain { box-shadow: none; }
+.tip-form { display: flex; flex-direction: column; gap: 1.1rem; border-color: var(--line-strong); }
+.form-hint { color: var(--muted); font-size: .92rem; }
+.field { display: flex; flex-direction: column; gap: .4rem; }
+.field label { display: flex; align-items: center; gap: .55rem; font-weight: 700; font-size: .95rem; }
+.req { color: var(--accent); }
+.pos-badge {
+  width: 1.7rem; height: 1.7rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  font: 900 .9rem/1 var(--font-display); color: #13151A; flex: none;
+}
+.pos-1 { background: var(--gold); }
+.pos-2 { background: var(--silver); }
+.pos-3 { background: var(--bronze); }
+.select-wrap { position: relative; }
+.select-wrap::after {
+  content: ""; position: absolute; right: 1.05rem; top: 50%; width: .55rem; height: .55rem; pointer-events: none;
+  border-right: 2px solid var(--ink); border-bottom: 2px solid var(--ink); transform: translateY(-70%) rotate(45deg);
+}
+select {
+  width: 100%; min-height: 50px; appearance: none; -webkit-appearance: none; background: var(--surface); color: var(--ink);
+  border: 1.5px solid var(--line-strong); border-radius: var(--r); padding: .6rem 2.6rem .6rem .85rem; font: 500 1rem var(--font-body); cursor: pointer;
+}
+select:hover { border-color: var(--ink); }
+select[aria-invalid="true"] { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.field-error { display: flex; align-items: flex-start; gap: .4rem; color: var(--accent); font-size: .88rem; font-weight: 600; }
+.err-icon {
+  width: 1.1rem; height: 1.1rem; border-radius: 50%; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent); color: var(--accent-ink); font: 800 .75rem/1 var(--font-body); margin-top: .1rem;
+}
+.error-summary {
+  display: flex; gap: .6rem; align-items: flex-start; padding: .85rem 1rem; border-radius: var(--r);
+  background: var(--accent-soft); border: 1px solid var(--accent); color: var(--ink); font-weight: 600;
+}
+.form-actions { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+.form-actions .btn-primary { min-width: 12rem; min-height: 50px; font-size: 1rem; }
+.form-note { font-size: .85rem; color: var(--muted); }
+.demo-note { display: flex; gap: .6rem; align-items: flex-start; font-size: .9rem; padding: .75rem .9rem; border-radius: var(--r); background: var(--pending-soft); color: var(--ink); }
+.demo-note b { color: var(--pending); }
+
+/* Podium */
+.podium-panel { display: flex; flex-direction: column; gap: 1.1rem; }
+.podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: .5rem; border-bottom: 4px solid var(--line-strong); }
+.step { display: flex; flex-direction: column; gap: .55rem; min-width: 0; }
+.chip { text-align: center; display: flex; flex-direction: column; align-items: center; gap: .1rem; min-width: 0; padding-inline: .15rem; }
+.chip-bar { width: 2.4rem; height: 4px; border-radius: 2px; background: var(--team, var(--line)); margin-bottom: .35rem; }
+.chip-code { font: 900 1.45rem/1 var(--font-display); letter-spacing: .04em; }
+.chip-name { font-size: .82rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.chip-team { font-size: .74rem; color: var(--muted); line-height: 1.25; overflow-wrap: anywhere; }
+.chip.empty .chip-code { color: var(--line-strong); opacity: .5; }
+.chip.empty .chip-name { color: var(--muted); font-weight: 500; }
+.block {
+  background: var(--surface-2); border-radius: 4px 4px 0 0; display: flex; justify-content: center; padding-top: .55rem;
+  font: 900 2rem/1 var(--font-display); color: var(--muted); border-top: 5px solid var(--line);
+}
+.step-1 .block { height: 7.25rem; border-top-color: var(--gold); color: var(--ink); }
+.step-2 .block { height: 5.1rem; border-top-color: var(--silver); }
+.step-3 .block { height: 3.75rem; border-top-color: var(--bronze); }
+.scoring-mini { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.scoring-mini div { border: 1px solid var(--line); border-radius: var(--r); padding: .55rem .6rem; display: flex; flex-direction: column; gap: .15rem; }
+.scoring-mini b { font: 900 1.4rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.scoring-mini span { font-size: .76rem; color: var(--muted); line-height: 1.3; }
+
+/* Driver inline */
+.drv { display: inline-flex; align-items: center; gap: .45rem; white-space: nowrap; }
+.drv::before { content: ""; width: 4px; height: 1.05rem; border-radius: 2px; background: var(--team, var(--line)); flex: none; }
+.drv-code { font: 700 .95rem/1 var(--font-display); letter-spacing: .05em; }
+.drv-name { color: var(--muted); font-size: .9rem; }
+.pts {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 1.6rem; height: 1.3rem; padding: 0 .3rem; border-radius: 3px;
+  font: 700 .74rem/1 var(--font-body); font-variant-numeric: tabular-nums;
+}
+.pts-3 { background: var(--ok); color: var(--surface); }
+.pts-1 { background: var(--ok-soft); color: var(--ok); }
+.pts-0 { background: var(--surface-2); color: var(--muted); }
+
+/* My tips */
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .875rem; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.15rem; display: flex; flex-direction: column; gap: .3rem; min-width: 0; }
+.stat strong { font: 900 2rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.stat .unit { font: 600 1rem var(--font-body); color: var(--muted); margin-left: .2rem; }
+.stat.total { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.stat.total .eyebrow, .stat.total .unit { color: var(--bg); opacity: .75; }
+.tips-table td { white-space: nowrap; }
+.tips-table .t-race { font-weight: 700; }
+.tips-table .t-pending { color: var(--muted); }
+.tips-table .t-pts { font: 700 1rem var(--font-body); }
+.tips-table td.c-act { text-align: right; }
+.tip-cards { list-style: none; margin: 0; padding: 0; display: none; flex-direction: column; gap: .75rem; }
+.tip-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .7rem; }
+.tip-card-head { display: flex; justify-content: space-between; gap: .75rem; align-items: flex-start; }
+.tip-card dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .45rem 1rem; margin: 0; align-items: center; }
+.tip-card dt { color: var(--muted); font-size: .9rem; }
+.tip-card dd { margin: 0; min-width: 0; }
+.tip-card .drv { white-space: normal; }
+.flash { animation: flash 2.2s ease-out 1; }
+@keyframes flash { 0%, 35% { background-color: var(--accent-soft); } 100% { background-color: transparent; } }
+tr.flash td { animation: flash 2.2s ease-out 1; }
+.empty-state {
+  border: 2px dashed var(--line-strong); border-radius: var(--r); padding: 2.5rem 1.25rem; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 1rem; background: var(--surface);
+}
+.empty-state .big { font: 700 1.2rem/1.35 var(--font-display); max-width: 26rem; }
+.empty-flag { width: 44px; height: 44px; border-radius: 4px; border: 2px solid var(--ink); background: repeating-conic-gradient(var(--ink) 0 25%, var(--surface) 0 50%) 0 0 / 20px 20px; }
+.list-foot { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin-top: .9rem; font-size: .88rem; color: var(--muted); }
+
+/* Rules */
+.rules-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.rules-side { display: flex; flex-direction: column; gap: 1.25rem; min-width: 0; }
+.panel h2 { font-size: 1.3rem; margin-bottom: 1rem; }
+.score-table th:last-child, .score-table td:last-child { text-align: right; }
+.score-table td b { font-family: var(--font-display); font-size: 1.05rem; }
+.score-wrap { border: 1px solid var(--line-strong); border-radius: var(--r); overflow-x: auto; }
+.max-line { margin-top: 1rem; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.max-line b { font: 900 1.6rem/1 var(--font-display); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .75rem; }
+.steps li { display: flex; gap: .8rem; align-items: center; }
+.steps .n {
+  width: 2rem; height: 2rem; flex: none; border: 1.5px solid var(--line-strong); border-radius: 4px; display: inline-flex;
+  align-items: center; justify-content: center; font: 700 1rem/1 var(--font-display);
+}
+.example { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: .75rem; }
+.example-rows { display: flex; flex-direction: column; gap: .5rem; }
+.example-row { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr) auto; gap: .75rem; align-items: center; font-size: .9rem; }
+.example-row .pos { color: var(--muted); }
+.example-row .why { color: var(--muted); font-size: .82rem; grid-column: 2 / 4; margin-top: -.35rem; }
+.confirm-row { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; margin-top: .9rem; }
+.confirm-box { margin-top: .9rem; padding: .9rem 1rem; border: 1px solid var(--accent); border-radius: var(--r); background: var(--accent-soft); display: flex; flex-direction: column; gap: .7rem; }
+
+/* A/B page */
+.ab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.seg { display: inline-grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--line-strong); border-radius: var(--r); overflow: hidden; width: 100%; }
+.seg button {
+  background: var(--surface); color: var(--ink); border: 0; padding: .8rem .9rem; cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: .15rem; font: 500 .9rem var(--font-body);
+}
+.seg button + button { border-left: 1.5px solid var(--line-strong); }
+.seg button b { font: 700 1.05rem var(--font-display); }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.task-card { display: flex; flex-direction: column; gap: .9rem; }
+.task-picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
+.task-picks li { display: flex; align-items: center; gap: .6rem; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; margin: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Dialog */
+dialog {
+  border: 0; border-radius: 10px; padding: 0; width: min(30rem, calc(100vw - 32px)); background: var(--surface); color: var(--ink);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .35);
+}
+dialog::backdrop { background: rgba(8, 9, 12, .6); }
+.dlg-body { padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem; }
+.dlg-time { font: 900 3.2rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.dlg-time span { font-size: 1.2rem; color: var(--muted); margin-left: .25rem; }
+.dlg-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.copy-src { width: 100%; font: 500 .85rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: .6rem; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface-2); color: var(--ink); resize: none; }
+
+/* Toast */
+.toast {
+  position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); transform: translate(-50%, 20px);
+  background: var(--ink); color: var(--bg); padding: .8rem 1.1rem; border-radius: var(--r); display: flex; gap: .6rem; align-items: center;
+  font-weight: 600; font-size: .95rem; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); opacity: 0; pointer-events: none;
+  transition: opacity .2s, transform .2s; z-index: 50; max-width: calc(100vw - 32px);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast-icon { width: 1.4rem; height: 1.4rem; border-radius: 50%; background: var(--ok); color: var(--surface); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+
+/* Footer */
+.site-footer { border-top: 2px solid var(--line-strong); background: var(--surface); }
+.site-footer .wrap { display: flex; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; flex-wrap: wrap; padding-block: 1.1rem calc(1.1rem + env(safe-area-inset-bottom, 0px)); font-size: .88rem; color: var(--muted); }
+.foot-left, .foot-right { display: flex; flex-direction: column; gap: .2rem; }
+.foot-right { align-items: flex-end; text-align: right; }
+.foot-links { display: flex; gap: 1rem; align-items: center; }
+.foot-links a { font-weight: 600; color: var(--ink); text-underline-offset: 3px; }
+.to-top {
+  display: none; width: 44px; height: 44px; border: 1.5px solid var(--line-strong); border-radius: var(--r); background: var(--surface);
+  color: var(--ink); align-items: center; justify-content: center; cursor: pointer; flex: none;
+}
+
+/* Responsive */
+@media (max-width: 960px) {
+  .hero, .tip-grid, .rules-grid, .ab-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .main-nav { display: none; }
+  .menu-btn { display: inline-flex; }
+  main { padding-block: 1.5rem 3rem; }
+  .view { gap: 1.75rem; }
+  .race-grid { grid-template-columns: minmax(0, 1fr); }
+  .race-table .c-round, .race-table .c-status, .race-table .c-tip { display: none; }
+  .race-table .r-sub { display: none; }
+  .race-table .r-sub-sm { display: block; color: var(--muted); font-size: .82rem; }
+  .tips-table-wrap { display: none; }
+  .tip-cards { display: flex; }
+  .stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .stats .stat.total { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; }
+  .form-actions .btn { flex: 1 1 100%; }
+  .site-footer .wrap { flex-wrap: nowrap; align-items: flex-end; }
+  .foot-right { align-items: flex-start; text-align: left; }
+  .foot-cols { display: flex; flex-direction: column; gap: .5rem; min-width: 0; }
+  .to-top { display: inline-flex; }
+  .podium .chip-team { display: none; }
+  .score-table .drv-name { display: none; }
+  .next-race { grid-template-columns: minmax(0, 1fr); }
+  .next-race .btn { grid-row: auto; grid-column: auto; margin-top: .6rem; }
+}
+@media (min-width: 721px) {
+  .foot-cols { display: contents; }
+  .mobile-menu, .menu-backdrop { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<button type="button" class="skip-link" id="skip">Přeskočit na obsah</button>
+
+<header class="site-header" id="top">
+  <div class="wrap header-inner">
+    <a class="brand" href="#zavody" aria-label="F1 Predictor, přehled závodů">
+      <span class="brand-flag" aria-hidden="true"></span>
+      <span class="brand-text">F1 <span>Predictor</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Hlavní navigace">
+      <ul>
+        <li><a href="#zavody" data-nav="zavody">Závody</a></li>
+        <li><a href="#moje-tipy" data-nav="moje-tipy">Moje tipy <span class="nav-count" data-count hidden></span></a></li>
+        <li><a href="#pravidla" data-nav="pravidla">Pravidla</a></li>
+      </ul>
+    </nav>
+    <button type="button" class="menu-btn" id="menu-btn" aria-expanded="false" aria-controls="mobile-menu" aria-label="Otevřít menu">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" data-icon="open"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" data-icon="close" hidden><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <div class="checker" aria-hidden="true"></div>
+  <div class="mobile-menu" id="mobile-menu" hidden>
+    <nav aria-label="Menu">
+      <ul>
+        <li><a href="#zavody" data-nav="zavody">Závody</a></li>
+        <li><a href="#moje-tipy" data-nav="moje-tipy">Moje tipy <span class="nav-count" data-count hidden></span></a></li>
+        <li><a href="#pravidla" data-nav="pravidla">Pravidla</a></li>
+      </ul>
+    </nav>
+  </div>
+  <div class="test-bar" id="test-bar" hidden></div>
+</header>
+<div class="menu-backdrop" id="menu-backdrop" hidden></div>
+
+<main id="main" tabindex="-1">
+  <div class="wrap" id="view" aria-live="off"></div>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <div class="foot-cols">
+      <div class="foot-left">
+        <span>Ukázková data a výsledky</span>
+        <span class="foot-links"><a href="#ab-test" id="ab-link">A/B test</a></span>
+      </div>
+      <div class="foot-right">
+        <span>Tipy se ukládají jen v tomto prohlížeči.</span>
+        <span>ETE32E · ČZU PEF · prototyp 2026</span>
+      </div>
+    </div>
+    <button type="button" class="to-top" id="to-top" aria-label="Zpět nahoru">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3M4 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-icon" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="toast-text"></span></div>
+
+<dialog id="ab-dialog" aria-labelledby="ab-dlg-title"><div class="dlg-body" id="ab-dlg-body"></div></dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ---------- Ukázková data (lokální JavaScript) ---------- */
+  const TEAMS = {
+    vek: { name: 'Vektor Racing', color: '#2456E8' },
+    lup: { name: 'Scuderia Lupa', color: '#C8102E' },
+    nor: { name: 'Nordlicht GP', color: '#00A19B' },
+    arr: { name: 'Arrowline', color: '#F28C00' },
+    hal: { name: 'Halcyon Motorsport', color: '#2E8B3E' },
+    cor: { name: 'Corsa Viola', color: '#7A4DE0' },
+    kit: { name: 'Kite Racing', color: '#E0457B' },
+    gra: { name: 'Granite F1 Team', color: '#6B7686' },
+    sol: { name: 'Solstice', color: '#E5B800' },
+    atl: { name: 'Atlas Engineering', color: '#0D3B8C' }
+  };
+
+  const DRIVERS = [
+    { id: 'bre', code: 'BRE', no: 8, name: 'Lukas Brenner', team: 'vek' },
+    { id: 'alv', code: 'ALV', no: 19, name: 'Mateo Álvarez', team: 'vek' },
+    { id: 'mor', code: 'MOR', no: 28, name: 'Elio Moretti', team: 'lup' },
+    { id: 'har', code: 'HAR', no: 36, name: 'Owen Hartley', team: 'lup' },
+    { id: 'lin', code: 'LIN', no: 21, name: 'Jonas Lindqvist', team: 'nor' },
+    { id: 'cos', code: 'COS', no: 15, name: 'Rafael Costa', team: 'nor' },
+    { id: 'mar', code: 'MAR', no: 6, name: 'Théo Marchand', team: 'arr' },
+    { id: 'doh', code: 'DOH', no: 39, name: 'Liam Doherty', team: 'arr' },
+    { id: 'ara', code: 'ARA', no: 25, name: 'Kenji Arai', team: 'hal' },
+    { id: 'whi', code: 'WHI', no: 42, name: 'Noah Whitfield', team: 'hal' },
+    { id: 'kov', code: 'KOV', no: 17, name: 'Adam Kovář', team: 'cor' },
+    { id: 'bau', code: 'BAU', no: 32, name: 'Felix Bauer', team: 'cor' },
+    { id: 'nav', code: 'NAV', no: 29, name: 'Diego Navarro', team: 'kit' },
+    { id: 'vis', code: 'VIS', no: 46, name: 'Sander Visser', team: 'kit' },
+    { id: 'rei', code: 'REI', no: 3, name: 'Callum Reid', team: 'gra' },
+    { id: 'saa', code: 'SAA', no: 58, name: 'Mikael Saari', team: 'gra' },
+    { id: 'hay', code: 'HAY', no: 24, name: 'Yuto Hayashi', team: 'sol' },
+    { id: 'iba', code: 'IBA', no: 50, name: 'Nicolás Ibarra', team: 'sol' },
+    { id: 'wro', code: 'WRO', no: 13, name: 'Tomasz Wrona', team: 'atl' },
+    { id: 'lau', code: 'LAU', no: 71, name: 'Henri Laurent', team: 'atl' }
+  ];
+
+  const RACES = [
+    ['bahrajn', 'GP Bahrajnu', 'Sakhir', 'BHR'],
+    ['saudska-arabie', 'GP Saúdské Arábie', 'Džidda', 'KSA'],
+    ['australie', 'GP Austrálie', 'Melbourne', 'AUS'],
+    ['japonsko', 'GP Japonska', 'Suzuka', 'JPN'],
+    ['cina', 'GP Číny', 'Šanghaj', 'CHN'],
+    ['miami', 'GP Miami', 'Miami', 'USA'],
+    ['emilia-romagna', 'GP Emilia-Romagna', 'Imola', 'ITA'],
+    ['monako', 'GP Monaka', 'Monte Carlo', 'MON'],
+    ['kanada', 'GP Kanady', 'Montréal', 'CAN'],
+    ['spanelsko', 'GP Španělska', 'Barcelona', 'ESP'],
+    ['rakousko', 'GP Rakouska', 'Spielberg', 'AUT'],
+    ['britanie', 'GP Británie', 'Silverstone', 'GBR'],
+    ['madarsko', 'GP Maďarska', 'Budapešť', 'HUN'],
+    ['belgie', 'GP Belgie', 'Spa-Francorchamps', 'BEL'],
+    ['nizozemsko', 'GP Nizozemska', 'Zandvoort', 'NED'],
+    ['italie', 'GP Itálie', 'Monza', 'ITA'],
+    ['azerbajdzan', 'GP Ázerbájdžánu', 'Baku', 'AZE'],
+    ['singapur', 'GP Singapuru', 'Marina Bay', 'SGP'],
+    ['usa', 'GP USA', 'Austin', 'USA'],
+    ['mexiko', 'GP Mexika', 'Ciudad de México', 'MEX'],
+    ['sao-paulo', 'GP São Paula', 'Interlagos', 'BRA'],
+    ['las-vegas', 'GP Las Vegas', 'Las Vegas', 'USA'],
+    ['katar', 'GP Kataru', 'Lusail', 'QAT'],
+    ['abu-zabi', 'GP Abú Zabí', 'Yas Marina', 'UAE']
+  ].map((r, i) => ({ id: r[0], name: r[1], place: r[2], cc: r[3], round: i + 1 }));
+
+  /* Výsledky (TOP 3) jen u vyhodnocených závodů – ukázková data */
+  const RESULTS = {
+    'bahrajn': ['bre', 'mor', 'lin'],
+    'saudska-arabie': ['mor', 'bre', 'har'],
+    'australie': ['lin', 'whi', 'bre'],
+    'japonsko': ['ara', 'bre', 'mor'],
+    'cina': ['bre', 'cos', 'alv'],
+    'miami': ['har', 'mor', 'lin'],
+    'emilia-romagna': ['mor', 'har', 'bre'],
+    'monako': ['lin', 'bre', 'kov'],
+    'kanada': ['bre', 'lin', 'mar'],
+    'spanelsko': ['alv', 'bre', 'mor']
+  };
+
+  const DEMO_TIPS = [
+    { raceId: 'japonsko', p1: 'ara', p2: 'bre', p3: 'mor' },
+    { raceId: 'monako', p1: 'bre', p2: 'lin', p3: 'kov' },
+    { raceId: 'kanada', p1: 'bre', p2: 'har', p3: 'lin' },
+    { raceId: 'rakousko', p1: 'bre', p2: 'lin', p3: 'alv' },
+    { raceId: 'italie', p1: 'mor', p2: 'bre', p3: 'har' }
+  ];
+
+  /* A/B test: úkol ze studie (kap. 12) */
+  const TASK = { raceId: 'italie', picks: ['mor', 'lin', 'ara'] };
+
+  const D = Object.fromEntries(DRIVERS.map(d => [d.id, d]));
+  const R = Object.fromEntries(RACES.map(r => [r.id, r]));
+  const DRIVERS_SORTED = DRIVERS.slice().sort((a, b) => surname(a).localeCompare(surname(b), 'cs'));
+  function surname(d) { return d.name.split(' ').slice(-1)[0]; }
+
+  /* ---------- Úložiště (localStorage s pojistkou) ---------- */
+  const mem = {};
+  const store = {
+    get(k, fb) {
+      try { const v = localStorage.getItem(k); if (v != null) return JSON.parse(v); } catch (e) { /* blokované úložiště */ }
+      return Object.prototype.hasOwnProperty.call(mem, k) ? mem[k] : fb;
+    },
+    set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* jen v paměti */ } },
+    del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) { /* nic */ } }
+  };
+  const K = { tips: 'f1p.tips', variant: 'f1p.variant', test: 'f1p.abTest', runs: 'f1p.abRuns' };
+
+  let tips = store.get(K.tips, {});
+  if (!tips || typeof tips !== 'object') tips = {};
+  let variant = store.get(K.variant, null);
+  if (variant !== 'A' && variant !== 'B') { variant = Math.random() < 0.5 ? 'A' : 'B'; store.set(K.variant, variant); }
+  let test = store.get(K.test, null);
+  let runs = store.get(K.runs, []);
+  if (!Array.isArray(runs)) runs = [];
+
+  const saveTips = () => store.set(K.tips, tips);
+  const saveTest = () => (test ? store.set(K.test, test) : store.del(K.test));
+
+  /* ---------- Pomocné funkce ---------- */
+  const $ = (s, el = document) => el.querySelector(s);
+  const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const bodu = n => (n === 1 ? 'bod' : n >= 2 && n <= 4 ? 'body' : 'bodů');
+  const pts = n => `${n} ${bodu(n)}`;
+  const fmt1 = n => n.toLocaleString('cs-CZ', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const pad2 = n => String(n).padStart(2, '0');
+  const isDone = r => Boolean(RESULTS[r.id]);
+  const nextRace = () => RACES.find(r => !isDone(r));
+
+  function score(tip, raceId) {
+    const res = RESULTS[raceId];
+    if (!res || !tip) return null;
+    const per = [tip.p1, tip.p2, tip.p3].map((d, i) => (d === res[i] ? 3 : res.includes(d) ? 1 : 0));
+    return { per, total: per.reduce((a, b) => a + b, 0) };
+  }
+
+  const ICON = {
+    check: '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    clock: '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 4.5V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    back: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    lock: '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
+  };
+
+  const statusPill = r => isDone(r)
+    ? `<span class="pill pill-done">${ICON.check}Vyhodnoceno</span>`
+    : `<span class="pill pill-ready">${ICON.clock}Připraveno</span>`;
+
+  function tipPill(r) {
+    const t = tips[r.id];
+    if (!t) return '';
+    const s = score(t, r.id);
+    return s ? `<span class="pill pill-pts">${pts(s.total)}</span>` : '<span class="pill pill-tip">Tip uložen</span>';
+  }
+
+  function action(r) {
+    const t = tips[r.id];
+    if (!t) return { label: 'Vybrat závod', short: 'Vybrat', cls: 'btn-outline' };
+    if (isDone(r)) return { label: 'Zobrazit body', short: 'Zobrazit', cls: 'btn-outline' };
+    return { label: 'Upravit tip', short: 'Upravit', cls: 'btn-dark' };
+  }
+
+  const codes = t => [t.p1, t.p2, t.p3].map(id => (D[id] ? D[id].code : '—')).join(' · ');
+
+  function drv(id, p) {
+    const d = D[id];
+    if (!d) return '<span class="muted">—</span>';
+    const badge = p == null ? '' : ` <span class="pts pts-${p}" aria-hidden="true">${p ? '+' + p : '0'}</span><span class="sr-only">(${pts(p)})</span>`;
+    return `<span class="drv" style="--team:${TEAMS[d.team].color}"><span class="drv-code">${d.code}</span><span class="drv-name">${esc(d.name)}</span>${badge}</span>`;
+  }
+
+  function chip(id) {
+    const d = D[id];
+    if (!d) return '<div class="chip empty"><span class="chip-bar"></span><span class="chip-code">???</span><span class="chip-name">Vyber jezdce</span><span class="chip-team">&nbsp;</span></div>';
+    const t = TEAMS[d.team];
+    return `<div class="chip" style="--team:${t.color}"><span class="chip-bar"></span><span class="chip-code">${d.code}</span><span class="chip-name">${esc(d.name)}</span><span class="chip-team">#${d.no} · ${esc(t.name)}</span></div>`;
+  }
+
+  function podium(ids) {
+    const order = [2, 1, 3];
+    return `<div class="podium">${order.map(pos => `<div class="step step-${pos}">${chip(ids[pos - 1])}<div class="block" aria-hidden="true">${pos}</div></div>`).join('')}</div>`;
+  }
+
+  /* ---------- Toast ---------- */
+  let toastTimer;
+  function toast(msg) {
+    const el = $('#toast');
+    $('#toast-text').textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
+  }
+
+  /* ---------- Pohledy ---------- */
+  function viewRaces() {
+    const nx = nextRace();
+    const doneCount = RACES.filter(isDone).length;
+    const nxAct = nx ? action(nx) : null;
+    const season = RACES.map(r => `<span class="${isDone(r) ? 'done' : r === nx ? 'next' : ''}"></span>`).join('');
+
+    const list = variant === 'A' ? `
+      <ul class="race-grid" aria-label="Seznam závodů">
+        ${RACES.map(r => {
+          const a = action(r), t = tips[r.id];
+          return `<li class="race-card${t ? ' has-tip' : ''}">
+            <div class="rc-top">
+              <div class="rc-round"><span class="eyebrow">Kolo</span><b>${pad2(r.round)}</b></div>
+              <span class="rc-cc" aria-hidden="true">${r.cc}</span>
+            </div>
+            <h3 class="rc-name">${esc(r.name)}</h3>
+            <p class="rc-place">${esc(r.place)}</p>
+            <div class="pills">${statusPill(r)}${tipPill(r)}</div>
+            ${t ? `<p class="rc-tip">Tvůj tip: <b>${codes(t)}</b></p>` : '<span class="rc-spacer"></span>'}
+            <a class="btn ${a.cls} btn-block" href="#tip-${r.id}">${a.label}<span class="sr-only">: ${esc(r.name)}</span></a>
+          </li>`;
+        }).join('')}
+      </ul>` : `
+      <div class="table-wrap">
+        <table class="race-table">
+          <caption class="sr-only">Seznam závodů</caption>
+          <thead><tr><th scope="col" class="c-round">Kolo</th><th scope="col">Závod</th><th scope="col" class="c-status">Stav</th><th scope="col" class="c-tip">Tvůj tip</th><th scope="col" class="c-act">Výběr</th></tr></thead>
+          <tbody>
+            ${RACES.map(r => {
+              const a = action(r), t = tips[r.id];
+              return `<tr class="${t ? 'has-tip' : ''}">
+                <td class="c-round">${pad2(r.round)}</td>
+                <td><span class="r-name">${esc(r.name)}</span><span class="r-sub">${esc(r.place)}</span><span class="r-sub-sm">Kolo ${pad2(r.round)} · ${isDone(r) ? 'vyhodnoceno' : 'připraveno'}${t ? ' · tip uložen' : ''}</span></td>
+                <td class="c-status">${statusPill(r)}</td>
+                <td class="c-tip">${t ? `<span class="r-tip">${codes(t)}</span>` : '<span class="muted">—</span>'}</td>
+                <td class="c-act"><a class="link-act" href="#tip-${r.id}">${a.short}<span class="sr-only">: ${esc(r.name)}</span></a></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+
+    return `<div class="view">
+      <section class="hero">
+        <div class="hero-copy">
+          <p class="eyebrow">F1 Predictor · tipování závodů Formule 1</p>
+          <h1 tabindex="-1">Tipni si pódium příští Grand Prix.</h1>
+          <p class="lead">Vyber závod, zvol první tři jezdce a zjisti, kolik bodů získáš.</p>
+        </div>
+        <div class="hero-side">
+          ${nx ? `<a class="next-race" href="#tip-${nx.id}">
+            <span class="eyebrow">Příští závod · kolo ${pad2(nx.round)}</span>
+            <strong>${esc(nx.name)}</strong>
+            <span class="muted small">${esc(nx.place)}${tips[nx.id] ? ' · tip uložen' : ''}</span>
+            <span class="btn btn-primary">${tips[nx.id] ? 'Upravit tip' : 'Tipnout pódium'}</span>
+          </a>` : ''}
+          <div class="season">
+            <div class="season-bar" role="img" aria-label="Vyhodnoceno ${doneCount} z ${RACES.length} závodů">${season}</div>
+            <div class="season-meta"><span>Ukázková sezóna</span><span>${doneCount} z ${RACES.length} závodů vyhodnoceno</span></div>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="pick-h">
+        <div class="section-head">
+          <h2 id="pick-h">Vyber závod</h2>
+          <p class="muted small">${RACES.length} Grand Prix · ukázková data, ne oficiální kalendář</p>
+        </div>
+        ${list}
+      </section></div>`;
+  }
+
+  function viewTip(id) {
+    const r = R[id];
+    const t = tips[id];
+    const done = isDone(r);
+    const head = `
+      <nav class="crumbs" aria-label="Drobečková navigace"><a href="#zavody">${ICON.back}Všechny závody</a></nav>
+      <header class="tip-head">
+        <p class="eyebrow">Kolo ${pad2(r.round)} · ${esc(r.place)} · ${r.cc}</p>
+        <h1 tabindex="-1">Tvůj tip – ${esc(r.name)}</h1>
+        <div class="pills">${statusPill(r)}${tipPill(r)}</div>
+      </header>`;
+
+    if (done && t) {
+      const s = score(t, id);
+      const res = RESULTS[id];
+      const rows = [0, 1, 2].map(i => {
+        const pick = [t.p1, t.p2, t.p3][i];
+        const why = s.per[i] === 3 ? 'přesné místo' : s.per[i] === 1 ? 'v TOP 3, jiné místo' : 'mimo TOP 3';
+        return `<tr><td><span class="pos-badge pos-${i + 1}">${i + 1}</span></td><td>${drv(pick)}</td><td>${drv(res[i])}</td><td><span class="pts pts-${s.per[i]}">${s.per[i] ? '+' + s.per[i] : '0'}</span> <span class="sr-only">${why}</span></td></tr>`;
+      }).join('');
+      return `<div class="view">${head}
+        <div class="tip-grid">
+          <section class="panel" aria-labelledby="eval-h">
+            <h2 id="eval-h">Vyhodnocení</h2>
+            <div class="score-wrap">
+              <table class="score-table">
+                <thead><tr><th scope="col">Místo</th><th scope="col">Tvůj tip</th><th scope="col">Výsledek</th><th scope="col">Body</th></tr></thead>
+                <tbody>${rows}</tbody>
+                <tfoot><tr><td colspan="3"><b>Celkem za závod</b></td><td><b>${pts(s.total)}</b></td></tr></tfoot>
+              </table>
+            </div>
+            <p class="muted small" style="margin-top:.9rem">${ICON.lock} Závod je vyhodnocený, tip už nejde změnit.</p>
+            <div class="form-actions" style="margin-top:1.1rem">
+              <a class="btn btn-dark" href="#moje-tipy">Moje tipy</a>
+              <a class="btn btn-outline" href="#zavody">Vybrat další závod</a>
+            </div>
+          </section>
+          <aside class="panel podium-panel" aria-label="Výsledné pódium">
+            <p class="eyebrow">Výsledné pódium (ukázka)</p>
+            ${podium(res)}
+          </aside>
+        </div></div>`;
+    }
+
+    const vals = t ? [t.p1, t.p2, t.p3] : ['', '', ''];
+    const opts = sel => `<option value="">Vyber jezdce</option>` + DRIVERS_SORTED.map(d =>
+      `<option value="${d.id}"${d.id === sel ? ' selected' : ''}>${esc(d.name)} · #${d.no} · ${esc(TEAMS[d.team].name)}</option>`).join('');
+
+    return `<div class="view">${head}
+      <div class="tip-grid">
+        <form class="panel tip-form" id="tip-form" novalidate aria-labelledby="form-h">
+          <h2 id="form-h" class="sr-only">Formulář tipu</h2>
+          <p class="form-hint">Každého jezdce vyber právě jednou. Pole s <span class="req" aria-hidden="true">*</span><span class="sr-only">hvězdičkou</span> jsou povinná.</p>
+          ${done ? `<p class="demo-note"><span><b>Ukázkový závod s výsledky.</b> Tip se po uložení hned vyhodnotí a pak už nejde změnit.</span></p>` : ''}
+          <div class="error-summary" id="form-error" role="alert" hidden></div>
+          ${[1, 2, 3].map(i => `
+            <div class="field">
+              <label for="p${i}"><span class="pos-badge pos-${i}" aria-hidden="true">${i}</span>${i}. místo <span class="req" aria-hidden="true">*</span></label>
+              <div class="select-wrap"><select id="p${i}" name="p${i}" required aria-required="true" aria-describedby="p${i}-err">${opts(vals[i - 1])}</select></div>
+              <p class="field-error" id="p${i}-err" hidden></p>
+            </div>`).join('')}
+          <div class="form-actions">
+            <button class="btn btn-primary" type="submit">${t ? 'Uložit změny' : 'Uložit tip'}</button>
+            <a class="btn btn-text" href="#zavody">Zrušit</a>
+          </div>
+          <p class="form-note">Tip je uložený jen v tomto prohlížeči.</p>
+        </form>
+        <aside class="panel podium-panel" aria-label="Náhled pódia">
+          <p class="eyebrow">Náhled tvého pódia</p>
+          <div id="podium">${podium(vals)}</div>
+          <div class="scoring-mini" aria-label="Bodování">
+            <div><b>3</b><span>přesné místo</span></div>
+            <div><b>1</b><span>v TOP 3, jiné místo</span></div>
+            <div><b>0</b><span>mimo TOP 3</span></div>
+          </div>
+        </aside>
+      </div></div>`;
+  }
+
+  function viewMyTips() {
+    const list = Object.values(tips).filter(t => R[t.raceId]).sort((a, b) => R[b.raceId].round - R[a.raceId].round);
+    const head = `<header class="page-head"><h1 tabindex="-1">Moje tipy</h1><p class="lead">Uložené tipy a body za vyhodnocené závody.</p></header>`;
+
+    if (!list.length) {
+      return `<div class="view">${head}
+        <div class="empty-state">
+          <span class="empty-flag" aria-hidden="true"></span>
+          <p class="big">Zatím nemáš žádný tip. Vyber závod a začni.</p>
+          <a class="btn btn-primary" href="#zavody">Vybrat závod</a>
+          <button type="button" class="btn btn-text" data-act="demo">Načíst ukázkové tipy</button>
+        </div></div>`;
+    }
+
+    const evald = list.filter(t => RESULTS[t.raceId]);
+    const total = evald.reduce((s, t) => s + score(t, t.raceId).total, 0);
+    const avg = evald.length ? fmt1(total / evald.length) : '–';
+    const ptsCell = t => {
+      const s = score(t, t.raceId);
+      return s ? `<span class="t-pts">${pts(s.total)}</span>` : '<span class="t-pending">čeká na výsledky</span>';
+    };
+    const actCell = t => (RESULTS[t.raceId]
+      ? `<a class="btn btn-outline btn-sm" href="#tip-${t.raceId}">Detail<span class="sr-only">: ${esc(R[t.raceId].name)}</span></a>`
+      : `<a class="btn btn-dark btn-sm" href="#tip-${t.raceId}">Upravit tip<span class="sr-only">: ${esc(R[t.raceId].name)}</span></a>`);
+
+    const rows = list.map(t => {
+      const r = R[t.raceId], s = score(t, t.raceId);
+      const p = s ? s.per : [null, null, null];
+      return `<tr class="${flashId === t.raceId ? 'flash' : ''}">
+        <td class="t-race">${esc(r.name)}</td><td>${pad2(r.round)}</td>
+        <td>${drv(t.p1, p[0])}</td><td>${drv(t.p2, p[1])}</td><td>${drv(t.p3, p[2])}</td>
+        <td>${ptsCell(t)}</td><td class="c-act">${actCell(t)}</td></tr>`;
+    }).join('');
+
+    const cards = list.map(t => {
+      const r = R[t.raceId], s = score(t, t.raceId);
+      const p = s ? s.per : [null, null, null];
+      return `<li class="tip-card${flashId === t.raceId ? ' flash' : ''}">
+        <div class="tip-card-head"><div><h3>${esc(r.name)}</h3><p class="muted small">Kolo ${pad2(r.round)}</p></div>${statusPill(r)}</div>
+        <dl>
+          <dt>1. místo</dt><dd>${drv(t.p1, p[0])}</dd>
+          <dt>2. místo</dt><dd>${drv(t.p2, p[1])}</dd>
+          <dt>3. místo</dt><dd>${drv(t.p3, p[2])}</dd>
+          <dt>Body</dt><dd>${s ? `<b>${pts(s.total)}</b>` : '<span class="muted">čeká na výsledky</span>'}</dd>
+        </dl>
+        ${RESULTS[t.raceId]
+          ? `<a class="btn btn-outline btn-block" href="#tip-${t.raceId}">Detail vyhodnocení</a>`
+          : `<a class="btn btn-dark btn-block" href="#tip-${t.raceId}">Upravit tip</a>`}
+      </li>`;
+    }).join('');
+
+    return `<div class="view">${head}
+      <section class="stats" aria-label="Souhrn">
+        <div class="stat total"><span class="eyebrow">Celkem</span><strong>${total}<span class="unit">${bodu(total)}</span></strong></div>
+        <div class="stat"><span class="eyebrow">Vyhodnocené tipy</span><strong>${evald.length}<span class="unit">z ${list.length}</span></strong></div>
+        <div class="stat"><span class="eyebrow">Průměr za závod</span><strong>${avg}<span class="unit">z 9</span></strong></div>
+      </section>
+      <section aria-label="Seznam tipů">
+        <div class="table-wrap tips-table-wrap">
+          <table class="tips-table">
+            <caption class="sr-only">Uložené tipy</caption>
+            <thead><tr><th scope="col">Závod</th><th scope="col">Kolo</th><th scope="col">1. místo</th><th scope="col">2. místo</th><th scope="col">3. místo</th><th scope="col">Body</th><th scope="col" class="c-act">Akce</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <ul class="tip-cards">${cards}</ul>
+        <div class="list-foot"><span>Body se počítají jen u vyhodnocených závodů.</span><a href="#zavody" class="link-act">Tipnout další závod</a></div>
+      </section></div>`;
+  }
+
+  function viewRules() {
+    const ex = { tip: ['bre', 'lin', 'kov'], res: RESULTS.monako };
+    const exS = score({ p1: ex.tip[0], p2: ex.tip[1], p3: ex.tip[2] }, 'monako');
+    const whys = exS.per.map((p, i) => {
+      const d = D[ex.tip[i]];
+      const real = ex.res.indexOf(ex.tip[i]) + 1;
+      return p === 3 ? `${d.code} dojel přesně na ${i + 1}. místě` : p === 1 ? `${d.code} dojel v TOP 3, ale na ${real}. místě` : `${d.code} nebyl v TOP 3`;
+    });
+    const count = Object.keys(tips).length;
+    return `<div class="view">
+      <header class="page-head"><h1 tabindex="-1">Pravidla</h1><p class="lead">Tipuješ první tři jezdce Grand Prix. Za každého z nich dostaneš body podle toho, kde skutečně dojel.</p></header>
+      <div class="rules-grid">
+        <section class="panel" aria-labelledby="score-h">
+          <h2 id="score-h">Bodování</h2>
+          <div class="score-wrap">
+            <table class="score-table">
+              <thead><tr><th scope="col">Situace</th><th scope="col">Body</th></tr></thead>
+              <tbody>
+                <tr><td>Jezdec je na přesně tipovaném místě</td><td><b>3 body</b></td></tr>
+                <tr><td>Jezdec je v TOP 3, ale na jiném místě</td><td><b>1 bod</b></td></tr>
+                <tr><td>Jezdec není v TOP 3</td><td><b>0 bodů</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="max-line"><span>Každý tipovaný jezdec se hodnotí právě jednou. Maximum za závod:</span><b>9 bodů</b></p>
+          <div class="example">
+            <p class="eyebrow">Příklad · GP Monaka (ukázka)</p>
+            <div class="example-rows">
+              ${exS.per.map((p, i) => `<div class="example-row"><span class="pos">${i + 1}. místo</span>${drv(ex.tip[i])}<span class="pts pts-${p}">${p ? '+' + p : '0'}</span><span class="why">${whys[i]}</span></div>`).join('')}
+            </div>
+            <p>Dva jezdci v TOP 3 na jiném místě a jeden přesně trefený dávají <b>${pts(exS.total)}</b>.</p>
+          </div>
+        </section>
+        <div class="rules-side">
+          <section class="panel" aria-labelledby="how-h">
+            <h2 id="how-h">Jak aplikace funguje</h2>
+            <ol class="steps">
+              <li><span class="n" aria-hidden="true">1</span>Vyber závod</li>
+              <li><span class="n" aria-hidden="true">2</span>Zvol tři různé jezdce</li>
+              <li><span class="n" aria-hidden="true">3</span>Ulož tip a sleduj body</li>
+            </ol>
+          </section>
+          <section class="panel" aria-labelledby="data-h">
+            <h2 id="data-h">Ukládání dat</h2>
+            <p>Tipy se ukládají jen v tomto prohlížeči. Po vymazání dat prohlížeče zmizí.</p>
+            <p class="muted small" style="margin-top:.6rem">Závody, jezdci i výsledky jsou ukázková data prototypu. Nejde o oficiální kalendář, veřejný žebříček ani soutěž.</p>
+            ${count ? `<div id="del-area"><div class="confirm-row"><button type="button" class="btn btn-danger btn-sm" data-act="ask-del">Smazat moje tipy (${count})</button></div></div>` : ''}
+          </section>
+        </div>
+      </div>
+      <div><a class="btn btn-dark" href="#zavody">Vybrat závod</a></div>
+    </div>`;
+  }
+
+  function viewAB() {
+    const tp = TASK.picks;
+    const runRows = runs.slice().reverse().map(x => `<tr><td>${esc(new Date(x.at).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</td><td>${x.variant}</td><td>${fmt1(x.seconds)} s</td><td>${x.correct ? 'ano' : 'ne'}</td><td>${x.attempts}</td><td>${x.wrongRace}</td></tr>`).join('');
+    return `<div class="view">
+      <header class="page-head"><p class="eyebrow">Pro tým a účastníky testu</p><h1 tabindex="-1">A/B test výběru závodu</h1>
+        <p class="lead">Varianta A ukazuje závody jako karty, varianta B jako seznam. Formulář, data a texty jsou v obou stejné.</p></header>
+      <div class="ab-grid">
+        <section class="panel" aria-labelledby="var-h">
+          <h2 id="var-h">Varianta v tomto prohlížeči</h2>
+          <p class="muted small" style="margin-bottom:1rem">Aplikace ji přidělila náhodně při první návštěvě a drží ji i po obnovení stránky. Přepnutí slouží týmu k náhledu.</p>
+          <div class="seg" role="group" aria-label="Varianta výběru závodu">
+            <button type="button" data-variant="A" aria-pressed="${variant === 'A'}"><b>A · karty</b><span>Karty s názvem GP</span></button>
+            <button type="button" data-variant="B" aria-pressed="${variant === 'B'}"><b>B · seznam</b><span>Řádkový seznam GP</span></button>
+          </div>
+          <div class="form-actions" style="margin-top:1rem"><a class="btn btn-outline" href="#zavody">Zobrazit závody</a></div>
+        </section>
+        <section class="panel task-card" aria-labelledby="task-h">
+          <h2 id="task-h">Úkol pro účastníka</h2>
+          <p>Najdi <b>GP Itálie</b>, vyber tyto tři jezdce a ulož tip:</p>
+          <ol class="task-picks">${tp.map((id, i) => `<li><span class="pos-badge pos-${i + 1}" aria-hidden="true">${i + 1}</span><span class="sr-only">${i + 1}. místo:</span>${drv(id)}</li>`).join('')}</ol>
+          <p class="muted small">Čas běží od zobrazení stránky Závody do úspěšného uložení tipu. Případný dřívější tip na GP Itálie se smaže.</p>
+          <div class="form-actions">${test
+            ? '<button type="button" class="btn btn-primary" data-act="resume">Pokračovat v úkolu</button><button type="button" class="btn btn-text" data-act="cancel-test">Zrušit test</button>'
+            : `<button type="button" class="btn btn-primary" data-act="start">Začít úkol (varianta ${variant})</button>`}</div>
+        </section>
+      </div>
+      <section aria-labelledby="runs-h">
+        <div class="section-head"><h2 id="runs-h">Výsledky z tohoto zařízení</h2>
+          ${runs.length ? '<div class="form-actions"><button type="button" class="btn btn-outline btn-sm" data-act="copy-runs">Zkopírovat jako tabulku</button><button type="button" class="btn btn-text btn-sm" data-act="clear-runs">Smazat výsledky</button></div>' : ''}</div>
+        ${runs.length ? `<div class="table-wrap"><table><thead><tr><th scope="col">Kdy</th><th scope="col">Varianta</th><th scope="col">Čas</th><th scope="col">Správní jezdci</th><th scope="col">Pokusy o odeslání</th><th scope="col">Chybná volba GP</th></tr></thead><tbody>${runRows}</tbody></table></div>
+          <textarea class="sr-only" id="runs-src" readonly tabindex="-1" aria-hidden="true"></textarea>`
+          : '<p class="muted">Zatím tu nejsou žádné výsledky. Po dokončení úkolu se tu objeví čas a varianta.</p>'}
+      </section>
+    </div>`;
+  }
+
+  /* ---------- Router ---------- */
+  let flashId = null;
+  let firstRender = true;
+  let current = null;
+
+  function parse() {
+    let h = '';
+    try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
+    if (h.startsWith('tip-') && R[h.slice(4)]) return { name: 'tip', id: h.slice(4) };
+    if (['moje-tipy', 'pravidla', 'ab-test'].includes(h)) return { name: h };
+    return { name: 'zavody' };
+  }
+
+  const TITLES = {
+    zavody: 'F1 Predictor – tipování závodů Formule 1',
+    'moje-tipy': 'Moje tipy · F1 Predictor',
+    pravidla: 'Pravidla tipování · F1 Predictor',
+    'ab-test': 'A/B test · F1 Predictor'
+  };
+
+  function render() {
+    const route = parse();
+    current = route;
+    const view = $('#view');
+    if (route.name === 'tip') {
+      if (test && route.id !== TASK.raceId) { test.wrongRace += 1; saveTest(); }
+      view.innerHTML = viewTip(route.id);
+      document.title = `Tip na ${R[route.id].name} · F1 Predictor`;
+      bindTipForm(route.id);
+    } else {
+      view.innerHTML = route.name === 'moje-tipy' ? viewMyTips()
+        : route.name === 'pravidla' ? viewRules()
+        : route.name === 'ab-test' ? viewAB()
+        : viewRaces();
+      document.title = TITLES[route.name];
+    }
+    const navKey = route.name === 'tip' ? 'zavody' : route.name;
+    $$('[data-nav]').forEach(a => {
+      if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+    updateCounts();
+    renderTestBar();
+    setMenu(false);
+    flashId = null;
+    if (!firstRender) {
+      window.scrollTo(0, 0);
+      const h1 = $('h1', view);
+      if (h1) h1.focus({ preventScroll: true });
+    }
+    firstRender = false;
+  }
+
+  function go(name) {
+    if (location.hash.slice(1) === name) render();
+    else location.hash = name;
+  }
+
+  function updateCounts() {
+    const n = Object.keys(tips).length;
+    $$('[data-count]').forEach(el => { el.textContent = n; el.hidden = n === 0; });
+    const ab = $('#ab-link');
+    ab.textContent = `A/B test · varianta ${variant}`;
+  }
+
+  /* ---------- Formulář tipu ---------- */
+  function bindTipForm(raceId) {
+    const form = $('#tip-form');
+    if (!form) return;
+    const sels = [1, 2, 3].map(i => $('#p' + i, form));
+    const summary = $('#form-error', form);
+    let submitted = false;
+
+    const setErr = (i, msg) => {
+      const s = sels[i], p = $('#p' + (i + 1) + '-err', form);
+      if (msg) { s.setAttribute('aria-invalid', 'true'); p.innerHTML = `<span class="err-icon" aria-hidden="true">!</span><span>${msg}</span>`; p.hidden = false; }
+      else { s.removeAttribute('aria-invalid'); p.hidden = true; p.textContent = ''; }
+    };
+
+    function check() {
+      const v = sels.map(s => s.value);
+      const errs = [null, null, null];
+      let summaryMsg = null;
+      const empty = v.map((x, i) => (x ? -1 : i)).filter(i => i >= 0);
+      if (empty.length) {
+        summaryMsg = 'Vyber jezdce pro všechna tři místa.';
+        empty.forEach(i => { errs[i] = 'Vyber jezdce pro toto místo.'; });
+      }
+      const dupIdx = v.map((x, i) => (x && v.indexOf(x) !== v.lastIndexOf(x) ? i : -1)).filter(i => i >= 0);
+      if (dupIdx.length) {
+        summaryMsg = summaryMsg && empty.length ? summaryMsg + ' Každého jezdce můžeš vybrat jen jednou.' : 'Každého jezdce můžeš vybrat jen jednou.';
+        dupIdx.forEach(i => { errs[i] = 'Tento jezdec je už vybraný na jiném místě.'; });
+      }
+      return { v, errs, summaryMsg };
+    }
+
+    function show(res) {
+      res.errs.forEach((m, i) => setErr(i, m));
+      if (res.summaryMsg) {
+        summary.innerHTML = `<span class="err-icon" aria-hidden="true">!</span><span>${res.summaryMsg}</span>`;
+        summary.hidden = false;
+      } else { summary.hidden = true; summary.textContent = ''; }
+    }
+
+    form.addEventListener('change', e => {
+      const res = check();
+      $('#podium').innerHTML = podium(res.v);
+      if (submitted) { show(res); return; }
+      const i = sels.indexOf(e.target);
+      if (i >= 0) setErr(i, res.v[i] && res.errs[i] ? res.errs[i] : null);
+    });
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      submitted = true;
+      if (test) { test.attempts += 1; saveTest(); }
+      const res = check();
+      show(res);
+      if (res.summaryMsg) {
+        const first = res.errs.findIndex(Boolean);
+        if (first >= 0) sels[first].focus();
+        return;
+      }
+      const isEdit = Boolean(tips[raceId]);
+      tips[raceId] = { raceId, p1: res.v[0], p2: res.v[1], p3: res.v[2], updatedAt: new Date().toISOString() };
+      saveTips();
+      flashId = raceId;
+      const finishing = test && raceId === TASK.raceId;
+      go('moje-tipy');
+      toast(isEdit ? 'Změny jsou uložené v tomto prohlížeči.' : 'Tip je uložený v tomto prohlížeči.');
+      if (finishing) finishTest(res.v);
+    });
+  }
+
+  /* ---------- A/B test ---------- */
+  function renderTestBar() {
+    const bar = $('#test-bar');
+    if (!test) { bar.hidden = true; bar.innerHTML = ''; return; }
+    const names = TASK.picks.map((id, i) => `${i + 1}. ${esc(D[id].name)}`).join(', ');
+    bar.innerHTML = `<div class="wrap"><p><strong>Úkol</strong>Najdi GP Itálie a tipni ${names}.</p><button type="button" data-act="cancel-test">Ukončit test</button></div>`;
+    bar.hidden = false;
+  }
+
+  function startTest() {
+    if (tips[TASK.raceId]) { delete tips[TASK.raceId]; saveTips(); }
+    test = { variant, start: Date.now(), attempts: 0, wrongRace: 0 };
+    saveTest();
+    go('zavody');
+  }
+
+  function finishTest(vals) {
+    const end = Date.now();
+    const run = {
+      at: end, variant: test.variant, seconds: Math.max(0, (end - test.start) / 1000),
+      correct: vals.every((v, i) => v === TASK.picks[i]), attempts: test.attempts, wrongRace: test.wrongRace
+    };
+    runs.push(run);
+    store.set(K.runs, runs);
+    test = null;
+    saveTest();
+    renderTestBar();
+    showResultDialog(run);
+  }
+
+  const runLine = x => `Varianta ${x.variant}; čas ${fmt1(x.seconds)} s; správní jezdci: ${x.correct ? 'ano' : 'ne'}; pokusy o odeslání: ${x.attempts}; chybná volba GP: ${x.wrongRace}`;
+
+  function showResultDialog(run) {
+    const dlg = $('#ab-dialog');
+    $('#ab-dlg-body').innerHTML = `
+      <p class="eyebrow">Úkol dokončen · varianta ${run.variant} (${run.variant === 'A' ? 'karty' : 'seznam'})</p>
+      <h2 id="ab-dlg-title">Tvůj čas</h2>
+      <p class="dlg-time">${fmt1(run.seconds)}<span>s</span></p>
+      <dl class="kv">
+        <dt>Správní jezdci</dt><dd>${run.correct ? 'ano' : 'ne'}</dd>
+        <dt>Pokusy o odeslání</dt><dd>${run.attempts}</dd>
+        <dt>Chybná volba GP</dt><dd>${run.wrongRace}</dd>
+      </dl>
+      <p class="muted small">Zapiš výsledek do sdíleného formuláře. Tlačítko ho zkopíruje do schránky.</p>
+      <textarea class="copy-src" id="run-src" rows="2" readonly>${esc(runLine(run))}</textarea>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-primary" data-act="copy-run">Zkopírovat výsledek</button>
+        <button type="button" class="btn btn-outline" data-act="close-dlg">Zavřít</button>
+      </div>`;
+    try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); }
+  }
+
+  function copyText(text, srcEl) {
+    const fallback = () => {
+      if (srcEl) { srcEl.classList.remove('sr-only'); srcEl.removeAttribute('aria-hidden'); srcEl.value = text; srcEl.focus(); srcEl.select(); }
+      toast('Text je označený. Zkopíruj ho klávesami Ctrl+C.');
+    };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => toast('Zkopírováno do schránky.'), fallback);
+      } else fallback();
+    } catch (e) { fallback(); }
+  }
+
+  /* ---------- Menu ---------- */
+  function setMenu(open) {
+    const btn = $('#menu-btn');
+    $('#mobile-menu').hidden = !open;
+    $('#menu-backdrop').hidden = !open;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-label', open ? 'Zavřít menu' : 'Otevřít menu');
+    $('[data-icon="open"]', btn).hidden = open;
+    $('[data-icon="close"]', btn).hidden = !open;
+    document.body.style.overflow = open ? 'hidden' : '';
+  }
+
+  /* ---------- Události ---------- */
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-act],[data-variant]');
+    if (!el) return;
+    if (el.dataset.variant) {
+      variant = el.dataset.variant;
+      store.set(K.variant, variant);
+      render();
+      toast(`Varianta ${variant}: ${variant === 'A' ? 'karty' : 'seznam'}`);
+      return;
+    }
+    const act = el.dataset.act;
+    if (act === 'demo') {
+      const now = Date.now();
+      DEMO_TIPS.forEach((t, i) => { tips[t.raceId] = Object.assign({}, t, { updatedAt: new Date(now - (i + 1) * 864e5).toISOString() }); });
+      saveTips();
+      render();
+      toast('Ukázkové tipy jsou načtené.');
+    } else if (act === 'ask-del') {
+      $('#del-area').innerHTML = `<div class="confirm-box" role="group" aria-label="Potvrzení smazání">
+        <p><b>Opravdu smazat všechny tipy?</b> Tuto akci nejde vrátit.</p>
+        <div class="confirm-row" style="margin-top:0"><button type="button" class="btn btn-primary btn-sm" data-act="do-del">Smazat tipy</button><button type="button" class="btn btn-outline btn-sm" data-act="no-del">Ponechat</button></div></div>`;
+      $('[data-act="no-del"]').focus();
+    } else if (act === 'do-del') {
+      tips = {}; saveTips(); render(); toast('Tipy jsou smazané.');
+    } else if (act === 'no-del') {
+      render();
+    } else if (act === 'start') {
+      startTest();
+    } else if (act === 'resume') {
+      go('zavody');
+    } else if (act === 'cancel-test') {
+      test = null; saveTest(); renderTestBar();
+      if (current && current.name === 'ab-test') render();
+      toast('Test je ukončený.');
+    } else if (act === 'copy-run') {
+      const src = $('#run-src');
+      copyText(src.value, src);
+    } else if (act === 'close-dlg') {
+      const dlg = $('#ab-dialog');
+      try { dlg.close(); } catch (err) { dlg.removeAttribute('open'); }
+    } else if (act === 'copy-runs') {
+      const head = 'Kdy\tVarianta\tČas (s)\tSprávní jezdci\tPokusy o odeslání\tChybná volba GP';
+      const lines = runs.map(x => [new Date(x.at).toLocaleString('cs-CZ'), x.variant, fmt1(x.seconds), x.correct ? 'ano' : 'ne', x.attempts, x.wrongRace].join('\t'));
+      copyText([head].concat(lines).join('\n'), $('#runs-src'));
+    } else if (act === 'clear-runs') {
+      runs = []; store.set(K.runs, runs); render(); toast('Výsledky testu jsou smazané.');
+    }
+  });
+
+  $('#menu-btn').addEventListener('click', () => setMenu($('#menu-btn').getAttribute('aria-expanded') !== 'true'));
+  $('#menu-backdrop').addEventListener('click', () => setMenu(false));
+  $('#mobile-menu').addEventListener('click', e => {
+    const a = e.target.closest('a');
+    if (a && a.getAttribute('href') === location.hash) setMenu(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#menu-btn').getAttribute('aria-expanded') === 'true') { setMenu(false); $('#menu-btn').focus(); }
+  });
+  $('#skip').addEventListener('click', () => { const h1 = $('#view h1'); (h1 || $('#main')).focus(); });
+  $('#to-top').addEventListener('click', () => {
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
+  });
+  window.addEventListener('hashchange', render);
+
+  render();
+})();
+</script>
+</body>
+</html>
