@@ -6,7 +6,16 @@ Uživatel vybere závod, tipne první tři jezdce a tip uloží. U vyhodnocenýc
 
 ## Spuštění
 
-Stačí otevřít `index.html` v prohlížeči. Nic se neinstaluje, celá aplikace je jeden soubor (HTML, CSS a JavaScript bez knihoven).
+Stačí otevřít `index.html` v prohlížeči. Nic se neinstaluje a nepoužívají se žádné knihovny.
+
+## Struktura
+
+| Soubor | Obsah |
+| --- | --- |
+| `index.html` | Sémantická kostra stránky (`header`, `nav`, `main`, `footer`), SEO a Open Graph meta |
+| `css/style.css` | Vzhled, světlý a tmavý režim, responzivita (mobil do 720 px) |
+| `js/data.js` | Ukázková data: týmy, jezdci, 24 závodů, výsledky, úkol A/B testu |
+| `js/app.js` | Logika: směrování přes `#hash`, vykreslení stránek, validace, bodování, localStorage, A/B test |
 
 ## Stránky
 
@@ -18,11 +27,17 @@ Stačí otevřít `index.html` v prohlížeči. Nic se neinstaluje, celá aplika
 | `#pravidla` | Bodování a ukládání dat |
 | `#ab-test` | Přepnutí varianty a měřený úkol pro A/B test |
 
-## Data
+## Data (studie kap. 6)
 
-- Závody, jezdci, týmy a výsledky jsou ukázková data na začátku skriptu (`TEAMS`, `DRIVERS`, `RACES`, `RESULTS`). Jezdci a týmy jsou smyšlení.
-- Tipy, přidělená A/B varianta a výsledky testu se ukládají do `localStorage` (klíče `f1p.*`), tedy jen v daném prohlížeči.
+| Entita | Položky | Zdroj |
+| --- | --- | --- |
+| Závod | `id`, `name`, `round`, `status` (`pripraveno` / `vyhodnoceno`) | `js/data.js` |
+| Jezdec | `id`, `name` (+ `code`, `no`, `team` pro zobrazení) | `js/data.js` |
+| Výsledek | `raceId`, `p1`, `p2`, `p3` | `js/data.js` |
+| Tip | `raceId`, `p1`, `p2`, `p3`, `updatedAt` | `localStorage` (`f1p.tips`) |
+
+Jezdci a týmy jsou smyšlení a kalendář není oficiální. V `localStorage` se dále ukládá přidělená varianta (`f1p.variant`) a výsledky A/B testu (`f1p.abRuns`), vše jen v daném prohlížeči.
 
 ## A/B test
 
-Varianta se přidělí náhodně při první návštěvě a uloží se. Na stránce `#ab-test` spustí účastník úkol „Najdi GP Itálie, vyber tři určené jezdce a ulož tip“. Aplikace změří čas od zobrazení stránky Závody do úspěšného uložení (`Date.now()`), počet pokusů o odeslání a chybnou volbu GP. Výsledek jde zkopírovat do sdíleného formuláře.
+Varianta se přidělí náhodně při první návštěvě a uloží se. Na stránce `#ab-test` spustí účastník úkol „Najdi GP Itálie, vyber tři určené jezdce a ulož tip“. Aplikace změří čas od zobrazení stránky Závody do úspěšného uložení (`Date.now()`), úspěšnost (správní jezdci), počet pokusů o odeslání a chybnou volbu GP. Účastník pak ohodnotí jednoduchost 1–5 a může připsat poznámku. Výsledek jde zkopírovat do sdíleného formuláře; stránka `#ab-test` ukazuje souhrn obou variant (medián času, úspěšnost, průměrné hodnocení) a umí všechny výsledky zkopírovat jako tabulku.
