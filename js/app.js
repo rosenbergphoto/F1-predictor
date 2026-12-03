@@ -25,12 +25,18 @@
     set(k, v) { mem[k] = v; try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* jen v paměti */ } },
     del(k) { delete mem[k]; try { localStorage.removeItem(k); } catch (e) { /* nic */ } }
   };
-  const K = { tips: 'f1p.tips', variant: 'f1p.variant', test: 'f1p.abTest', runs: 'f1p.abRuns' };
+  const K = { tips: 'f1p.tips', variant: 'f1p.variant', variantSrc: 'f1p.variantSrc', test: 'f1p.abTest', runs: 'f1p.abRuns' };
 
   let tips = store.get(K.tips, {});
   if (!tips || typeof tips !== 'object') tips = {};
   let variant = store.get(K.variant, null);
-  if (variant !== 'A' && variant !== 'B') { variant = Math.random() < 0.5 ? 'A' : 'B'; store.set(K.variant, variant); }
+  /* Jak byla varianta přidělena: 'nahodne' (první návštěva), 'odkaz' (#varianta-a / #varianta-b), 'rucne' (přepínač) */
+  let variantSrc = store.get(K.variantSrc, 'nahodne');
+  if (variant !== 'A' && variant !== 'B') { setVariant(Math.random() < 0.5 ? 'A' : 'B', 'nahodne'); }
+  function setVariant(v, src) {
+    variant = v; variantSrc = src;
+    store.set(K.variant, variant); store.set(K.variantSrc, variantSrc);
+  }
   let test = store.get(K.test, null);
   let runs = store.get(K.runs, []);
   if (!Array.isArray(runs)) runs = [];
@@ -333,21 +339,22 @@
       };
     });
     const sumCards = sum.map(x => `<div class="stat ab-stat">
-        <span class="eyebrow">Varianta ${x.v} · ${x.v === 'A' ? 'karty' : 'seznam'}</span>
+        <span class="eyebrow">Varianta ${x.v} · ${x.v === 'A' ? 'mřížka' : 'seznam'}</span>
         <strong>${x.med == null ? '–' : fmt1(x.med)}<span class="unit">s medián</span></strong>
         <dl class="kv small"><dt>Účastníci</dt><dd>${x.n}</dd><dt>Úspěšnost</dt><dd>${x.ok == null ? '–' : x.ok + ' %'}</dd><dt>Jednoduchost</dt><dd>${x.rating == null ? '–' : fmt1(x.rating) + ' / 5'}</dd></dl>
       </div>`).join('');
     return `<div class="view">
       <header class="page-head"><p class="eyebrow">Pro tým a účastníky testu</p><h1 tabindex="-1">A/B test výběru závodu</h1>
-        <p class="lead">Varianta A ukazuje závody jako karty, varianta B jako seznam. Formulář, data a texty jsou v obou stejné.</p></header>
+        <p class="lead">Varianta A ukazuje závody jako mřížku karet, varianta B jako řádkový seznam. Formulář, data a texty jsou v obou stejné.</p></header>
       <div class="ab-grid">
         <section class="panel" aria-labelledby="var-h">
           <h2 id="var-h">Varianta v tomto prohlížeči</h2>
-          <p class="muted small" style="margin-bottom:1rem">Aplikace ji přidělila náhodně při první návštěvě a drží ji i po obnovení stránky. Přepnutí slouží týmu k náhledu.</p>
+          <p class="muted small" style="margin-bottom:1rem">${variantSrc === 'odkaz' ? 'Variantu určil odkaz, kterým se stránka otevřela.' : variantSrc === 'rucne' ? 'Varianta je přepnutá ručně.' : 'Aplikace ji přidělila náhodně při první návštěvě.'} Drží se i po obnovení stránky. Přepnutí slouží týmu k náhledu.</p>
           <div class="seg" role="group" aria-label="Varianta výběru závodu">
-            <button type="button" data-variant="A" aria-pressed="${variant === 'A'}"><b>A · karty</b><span>Karty s názvem GP</span></button>
+            <button type="button" data-variant="A" aria-pressed="${variant === 'A'}"><b>A · mřížka</b><span>Karty s názvem GP</span></button>
             <button type="button" data-variant="B" aria-pressed="${variant === 'B'}"><b>B · seznam</b><span>Řádkový seznam GP</span></button>
           </div>
+          <p class="muted small" style="margin-top:1rem">Odkaz na konkrétní verzi: na konec adresy webu přidej <code>#varianta-a</code> (mřížka) nebo <code>#varianta-b</code> (seznam). Kdo odkaz otevře, uvidí jen tuhle verzi.</p>
           <div class="form-actions" style="margin-top:1rem"><a class="btn btn-outline" href="#zavody">Zobrazit závody</a></div>
         </section>
         <section class="panel task-card" aria-labelledby="task-h">
@@ -381,6 +388,8 @@
     let h = '';
     try { h = decodeURIComponent(location.hash.slice(1)); } catch (e) { h = ''; }
     if (h.startsWith('tip-') && R[h.slice(4)]) return { name: 'tip', id: h.slice(4) };
+    /* Přímý odkaz na variantu: #varianta-a = mřížka karet, #varianta-b = seznam */
+    if (h === 'varianta-a' || h === 'varianta-b') return { name: 'zavody', force: h === 'varianta-a' ? 'A' : 'B' };
     if (['moje-tipy', 'pravidla', 'ab-test'].includes(h)) return { name: h };
     return { name: 'zavody' };
   }
@@ -395,6 +404,7 @@
   function render() {
     const route = parse();
     current = route;
+    if (route.force && !test && route.force !== variant) setVariant(route.force, 'odkaz');
     const view = $('#view');
     if (route.name === 'tip') {
       if (test && route.id !== TASK.raceId) { test.wrongRace += 1; saveTest(); }
@@ -544,7 +554,7 @@
   function showResultDialog(run) {
     const dlg = $('#ab-dialog');
     $('#ab-dlg-body').innerHTML = `
-      <p class="eyebrow">Úkol dokončen · varianta ${run.variant} (${run.variant === 'A' ? 'karty' : 'seznam'})</p>
+      <p class="eyebrow">Úkol dokončen · varianta ${run.variant} (${run.variant === 'A' ? 'mřížka' : 'seznam'})</p>
       <h2 id="ab-dlg-title">Tvůj čas</h2>
       <p class="dlg-time">${fmt1(run.seconds)}<span>s</span></p>
       <dl class="kv">
@@ -608,10 +618,9 @@
     const el = e.target.closest('[data-act],[data-variant]');
     if (!el) return;
     if (el.dataset.variant) {
-      variant = el.dataset.variant;
-      store.set(K.variant, variant);
+      setVariant(el.dataset.variant, 'rucne');
       render();
-      toast(`Varianta ${variant}: ${variant === 'A' ? 'karty' : 'seznam'}`);
+      toast(`Varianta ${variant}: ${variant === 'A' ? 'mřížka karet' : 'seznam'}`);
       return;
     }
     const act = el.dataset.act;
