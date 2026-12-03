@@ -55,7 +55,13 @@
 <noscript><div class="wrap" style="padding-block:1rem"><p class="noscript">F1 Predictor potřebuje zapnutý JavaScript. Zapni ho v prohlížeči a stránku obnov.</p></div></noscript>
 
 <main id="main" tabindex="-1">
-  <div class="wrap" id="view" aria-live="off"></div>
+  <div class="wrap" id="view" aria-live="off">
+    <!-- Statický úvod pro vyhledávače a prohlížeče bez JavaScriptu; aplikace ho po načtení nahradí -->
+    <header class="page-head">
+      <h1><span class="h1-kicker">F1 Predictor – tipování závodů Formule 1</span>Tipni si pódium příští Grand Prix.</h1>
+      <p class="lead">Vyber závod, zvol první tři jezdce a zjisti, kolik bodů získáš.</p>
+    </header>
+  </div>
 </main>
 
 <footer class="site-footer">
@@ -67,6 +73,7 @@
       </div>
       <div class="foot-right">
         <span>Tipy se ukládají jen v tomto prohlížeči.</span>
+        <span>Studentský projekt · ČZU PEF, předmět Internetové technologie (ETE32E)</span>
       </div>
     </div>
     <button type="button" class="to-top" id="to-top" aria-label="Zpět nahoru">
