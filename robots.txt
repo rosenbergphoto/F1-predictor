@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://rosenbergphoto.github.io/F1-predictor/sitemap.xml

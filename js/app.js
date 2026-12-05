@@ -72,8 +72,8 @@
   }
 
   const ICON = {
-    check: '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    lock: '<svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
+    check: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    lock: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
   };
 
   const statusText = r => (isDone(r) ? 'vyhodnoceno' : 'připraveno');
@@ -154,6 +154,7 @@
         <p class="form-hint">${ICON.lock} Závod je vyhodnocený, tip už nejde změnit.</p>
         <div class="score-wrap">
           <table class="score-table eval-table">
+            <caption class="sr-only">Vyhodnocení tipu: ${esc(r.name)}</caption>
             <thead><tr><th scope="col">Místo</th><th scope="col">Tvůj tip</th><th scope="col">Výsledek</th><th scope="col">Body</th></tr></thead>
             <tbody>${rows}</tbody>
             <tfoot><tr><th scope="row" colspan="3">Celkem za závod</th><td><b>${pts(s.total)}</b></td></tr></tfoot>
@@ -166,23 +167,23 @@
 
     const vals = t ? [t.p1, t.p2, t.p3] : ['', '', ''];
     const opts = sel => `<option value="">Vyber jezdce</option>` + DRIVERS_SORTED.map(d =>
-      `<option value="${d.id}"${d.id === sel ? ' selected' : ''}>${esc(d.name)} · #${d.no} · ${esc(TEAMS[d.team].name)}</option>`).join('');
+      `<option value="${d.id}"${d.id === sel ? ' selected="selected"' : ''}>${esc(d.name)} · #${d.no} · ${esc(TEAMS[d.team].name)}</option>`).join('');
 
     return `<section class="tip-panel" id="tip-panel" aria-labelledby="tip-h">
       ${head}
       <p class="form-hint">Každého jezdce vyber právě jednou. Pole s <span aria-hidden="true">*</span><span class="sr-only">hvězdičkou</span> jsou povinná.</p>
       ${done ? '<p class="demo-note"><span><b>Ukázkový závod s výsledky.</b> Tip se po uložení hned vyhodnotí a pak už nejde změnit.</span></p>' : ''}
-      <form id="tip-form" novalidate aria-labelledby="tip-h">
-        <div class="error-summary" id="form-error" role="alert" hidden></div>
+      <form id="tip-form" novalidate="novalidate" aria-labelledby="tip-h">
+        <div class="error-summary" id="form-error" role="alert" hidden="hidden"></div>
         <div class="tip-row">
           ${[1, 2, 3].map(i => `
           <div class="field">
             <label for="p${i}">${i}. místo <span class="req" aria-hidden="true">*</span></label>
-            <div class="select-wrap"><select id="p${i}" name="p${i}" required aria-required="true" aria-describedby="p${i}-err">${opts(vals[i - 1])}</select></div>
-            <p class="field-error" id="p${i}-err" hidden></p>
+            <div class="select-wrap"><select id="p${i}" name="p${i}" required="required" aria-describedby="p${i}-err">${opts(vals[i - 1])}</select></div>
+            <p class="field-error" id="p${i}-err" hidden="hidden"></p>
           </div>`).join('')}
           <div class="field field-submit">
-            <span class="label-spacer" aria-hidden="true">&nbsp;</span>
+            <span class="label-spacer" aria-hidden="true">&#160;</span>
             <button class="btn btn-primary" type="submit">${t ? 'Uložit změny' : 'Uložit tip'}</button>
           </div>
         </div>
@@ -251,10 +252,11 @@
 
     return `<div class="view">${head}
       <p class="total-box">Celkem: <b>${pts(total)}</b></p>
-      <section aria-label="Seznam tipů">
+      <section aria-labelledby="tips-h">
+        <h2 class="sr-only" id="tips-h">Uložené tipy</h2>
         <div class="table-wrap tips-table-wrap">
           <table class="tips-table">
-            <caption class="sr-only">Uložené tipy</caption>
+            <caption class="sr-only">Uložené tipy a získané body</caption>
             <thead><tr><th scope="col">Závod</th><th scope="col">Kolo</th><th scope="col">1. místo</th><th scope="col">2. místo</th><th scope="col">3. místo</th><th scope="col">Body</th><th scope="col">Akce</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
@@ -264,67 +266,79 @@
   }
 
   /* Pravidla (Obr. 6; na mobilu akordeon podle Obr. 8) */
+  const wide = window.matchMedia('(min-width: 721px)');
+  /* Které sekce akordeonu jsou na mobilu otevřené (výchozí: jen Bodování) */
+  const accOpen = new Set([0]);
+
+  /* Desktop: běžná sekce s nadpisem. Mobil: nadpis s tlačítkem (aria-expanded) a oblast, kterou tlačítko ovládá. */
+  function ruleSection(i, title, body) {
+    if (wide.matches) {
+      return `<section class="panel acc" aria-labelledby="acc-h${i}">
+        <h2 id="acc-h${i}">${title}</h2>
+        <div class="acc-body">${body}</div>
+      </section>`;
+    }
+    const open = accOpen.has(i);
+    return `<section class="panel acc${open ? ' is-open' : ''}">
+      <h2><button type="button" class="acc-btn" id="acc-h${i}" data-act="acc" data-acc="${i}" aria-expanded="${open}" aria-controls="acc-p${i}">${title}<span class="acc-chev" aria-hidden="true"></span></button></h2>
+      <div class="acc-body" id="acc-p${i}" role="region" aria-labelledby="acc-h${i}"${open ? '' : ' hidden="hidden"'}>${body}</div>
+    </section>`;
+  }
+
   function viewRules() {
     const count = Object.keys(tips).length;
-    const chev = '<span class="acc-chev" aria-hidden="true"></span>';
+    const scoring = `<div class="score-wrap">
+        <table class="score-table">
+          <caption class="sr-only">Bodování tipu</caption>
+          <thead><tr><th scope="col">Situace</th><th scope="col">Body</th></tr></thead>
+          <tbody>
+            <tr><td>Jezdec je na přesně tipovaném místě</td><td><b>3 body</b></td></tr>
+            <tr><td>Jezdec je v TOP 3, ale na jiném místě</td><td><b>1 bod</b></td></tr>
+            <tr><td>Jezdec není v TOP 3</td><td><b>0 bodů</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="max-line">Maximum za závod: <b>9 bodů</b></p>`;
+    const how = `<ol class="steps">
+        <li><span class="n" aria-hidden="true">1</span>Vyber závod</li>
+        <li><span class="n" aria-hidden="true">2</span>Zvol tři různé jezdce</li>
+        <li><span class="n" aria-hidden="true">3</span>Ulož tip a sleduj body</li>
+      </ol>`;
+    const storage = `<p>Tipy se ukládají jen v tomto prohlížeči. Po vymazání dat prohlížeče zmizí.</p>
+      <p class="muted small gap-top-sm">Závody, jezdci i výsledky jsou ukázková data prototypu. Nejde o oficiální kalendář, veřejný žebříček ani soutěž. Společný žebříček pro tipování s kamarády plánujeme ve verzi se serverem.</p>
+      ${count ? `<div id="del-area"><div class="confirm-row"><button type="button" class="btn btn-danger btn-sm" data-act="ask-del">Smazat moje tipy (${count})</button></div></div>` : ''}`;
     return `<div class="view">
       <header class="page-head"><h1 tabindex="-1">Pravidla</h1><p class="lead">F1 Predictor je tipovací hra Formule 1. Tipneš pódium Grand Prix, tedy první tři jezdce, a za každého dostaneš body podle toho, kde skutečně dojel.</p></header>
       <div class="rules-grid">
-        <details class="panel acc" data-acc open>
-          <summary><h2>Bodování</h2>${chev}</summary>
-          <div class="acc-body">
-            <div class="score-wrap">
-              <table class="score-table">
-                <thead><tr><th scope="col">Situace</th><th scope="col">Body</th></tr></thead>
-                <tbody>
-                  <tr><td>Jezdec je na přesně tipovaném místě</td><td><b>3 body</b></td></tr>
-                  <tr><td>Jezdec je v TOP 3, ale na jiném místě</td><td><b>1 bod</b></td></tr>
-                  <tr><td>Jezdec není v TOP 3</td><td><b>0 bodů</b></td></tr>
-                </tbody>
-              </table>
-            </div>
-            <p class="max-line">Maximum za závod: <b>9 bodů</b></p>
-          </div>
-        </details>
+        ${ruleSection(0, 'Bodování', scoring)}
         <div class="rules-side">
-          <details class="panel acc" data-acc>
-            <summary><h2>Jak aplikace funguje</h2>${chev}</summary>
-            <div class="acc-body">
-              <ol class="steps">
-                <li><span class="n" aria-hidden="true">1</span>Vyber závod</li>
-                <li><span class="n" aria-hidden="true">2</span>Zvol tři různé jezdce</li>
-                <li><span class="n" aria-hidden="true">3</span>Ulož tip a sleduj body</li>
-              </ol>
-            </div>
-          </details>
-          <details class="panel acc" data-acc>
-            <summary><h2>Ukládání dat</h2>${chev}</summary>
-            <div class="acc-body">
-              <p>Tipy se ukládají jen v tomto prohlížeči. Po vymazání dat prohlížeče zmizí.</p>
-              <p class="muted small" style="margin-top:.6rem">Závody, jezdci i výsledky jsou ukázková data prototypu. Nejde o oficiální kalendář, veřejný žebříček ani soutěž. Společný žebříček pro tipování s kamarády plánujeme ve verzi se serverem.</p>
-              ${count ? `<div id="del-area"><div class="confirm-row"><button type="button" class="btn btn-danger btn-sm" data-act="ask-del">Smazat moje tipy (${count})</button></div></div>` : ''}
-            </div>
-          </details>
+          ${ruleSection(1, 'Jak aplikace funguje', how)}
+          ${ruleSection(2, 'Ukládání dat', storage)}
         </div>
       </div>
       <div><a class="btn btn-dark" href="#zavody">Vybrat závod</a></div>
     </div>`;
   }
 
-  /* Desktop: všechny sekce otevřené; mobil: akordeon, otevřené jen Bodování */
-  const wide = window.matchMedia('(min-width: 721px)');
-  function syncAcc() {
-    $$('details[data-acc]').forEach((d, i) => {
-      d.open = wide.matches || i === 0;
-      const sum = $('summary', d);
-      if (wide.matches) sum.setAttribute('tabindex', '-1'); else sum.removeAttribute('tabindex');
+  /* Při přechodu mezi mobilním a desktopovým rozložením se Pravidla vykreslí znovu */
+  const onWideChange = () => { if (current && current.name === 'pravidla') render(); };
+  if (wide.addEventListener) wide.addEventListener('change', onWideChange); else if (wide.addListener) wide.addListener(onWideChange);
+
+  /* Tabulka širší než obrazovka se posouvá do stran – oblast pak musí jít ovládat i klávesnicí */
+  function syncScrollers() {
+    $$('.table-wrap, .score-wrap').forEach(el => {
+      if (el.scrollWidth > el.clientWidth + 1) {
+        const cap = $('caption', el);
+        el.setAttribute('tabindex', '0');
+        el.setAttribute('role', 'region');
+        el.setAttribute('aria-label', `${cap ? cap.textContent : 'Tabulka'} – tabulku lze posouvat do stran`);
+      } else {
+        el.removeAttribute('tabindex'); el.removeAttribute('role'); el.removeAttribute('aria-label');
+      }
     });
   }
-  const onWideChange = () => { if (current && current.name === 'pravidla') syncAcc(); };
-  if (wide.addEventListener) wide.addEventListener('change', onWideChange); else if (wide.addListener) wide.addListener(onWideChange);
-  document.addEventListener('click', e => {
-    if (wide.matches && e.target.closest('details[data-acc] > summary')) e.preventDefault();
-  });
+  let resizeRaf = 0;
+  window.addEventListener('resize', () => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(syncScrollers); });
 
   function viewAB() {
     const tp = TASK.picks;
@@ -349,13 +363,13 @@
       <div class="ab-grid">
         <section class="panel" aria-labelledby="var-h">
           <h2 id="var-h">Varianta v tomto prohlížeči</h2>
-          <p class="muted small" style="margin-bottom:1rem">${variantSrc === 'odkaz' ? 'Variantu určil odkaz, kterým se stránka otevřela.' : variantSrc === 'rucne' ? 'Varianta je přepnutá ručně.' : 'Aplikace ji přidělila náhodně při první návštěvě.'} Drží se i po obnovení stránky. Přepnutí slouží týmu k náhledu.</p>
+          <p class="muted small gap-bottom">${variantSrc === 'odkaz' ? 'Variantu určil odkaz, kterým se stránka otevřela.' : variantSrc === 'rucne' ? 'Varianta je přepnutá ručně.' : 'Aplikace ji přidělila náhodně při první návštěvě.'} Drží se i po obnovení stránky. Přepnutí slouží týmu k náhledu.</p>
           <div class="seg" role="group" aria-label="Varianta výběru závodu">
             <button type="button" data-variant="A" aria-pressed="${variant === 'A'}"><b>A · mřížka</b><span>Karty s názvem GP</span></button>
             <button type="button" data-variant="B" aria-pressed="${variant === 'B'}"><b>B · seznam</b><span>Řádkový seznam GP</span></button>
           </div>
-          <p class="muted small" style="margin-top:1rem">Odkaz na konkrétní verzi: na konec adresy webu přidej <code>#varianta-a</code> (mřížka) nebo <code>#varianta-b</code> (seznam). Kdo odkaz otevře, uvidí jen tuhle verzi.</p>
-          <div class="form-actions" style="margin-top:1rem"><a class="btn btn-outline" href="#zavody">Zobrazit závody</a></div>
+          <p class="muted small gap-top">Odkaz na konkrétní verzi: na konec adresy webu přidej <code>#varianta-a</code> (mřížka) nebo <code>#varianta-b</code> (seznam). Kdo odkaz otevře, uvidí jen tuhle verzi.</p>
+          <div class="form-actions gap-top"><a class="btn btn-outline" href="#zavody">Zobrazit závody</a></div>
         </section>
         <section class="panel task-card" aria-labelledby="task-h">
           <h2 id="task-h">Úkol pro účastníka</h2>
@@ -372,8 +386,8 @@
           ${runs.length ? '<div class="form-actions"><button type="button" class="btn btn-outline btn-sm" data-act="copy-runs">Zkopírovat jako tabulku</button><button type="button" class="btn btn-text btn-sm" data-act="clear-runs">Smazat výsledky</button></div>' : ''}</div>
         ${runs.length ? `<div class="ab-sum">${sumCards}</div>
           <p class="muted small ab-note">Pilotní výsledky z tohoto zařízení, ne statisticky průkazné. Vzorek podle studie: 6–8 lidí na variantu.</p>
-          <div class="table-wrap"><table><thead><tr><th scope="col">Kdy</th><th scope="col">Varianta</th><th scope="col">Čas</th><th scope="col">Správní jezdci</th><th scope="col">Pokusy o odeslání</th><th scope="col">Chybná volba GP</th><th scope="col">Jednoduchost</th></tr></thead><tbody>${runRows}</tbody></table></div>
-          <textarea class="sr-only" id="runs-src" readonly tabindex="-1" aria-hidden="true"></textarea>`
+          <div class="table-wrap"><table><caption class="sr-only">Výsledky A/B testu z tohoto zařízení</caption><thead><tr><th scope="col">Kdy</th><th scope="col">Varianta</th><th scope="col">Čas</th><th scope="col">Správní jezdci</th><th scope="col">Pokusy o odeslání</th><th scope="col">Chybná volba GP</th><th scope="col">Jednoduchost</th></tr></thead><tbody>${runRows}</tbody></table></div>
+          <textarea class="sr-only" id="runs-src" readonly="readonly" tabindex="-1" aria-hidden="true" aria-label="Výsledky ke zkopírování"></textarea>`
           : '<p class="muted">Zatím tu nejsou žádné výsledky. Po dokončení úkolu se tu objeví čas a varianta.</p>'}
       </section>
     </div>`;
@@ -422,7 +436,7 @@
     $$('[data-nav]').forEach(a => {
       if (a.dataset.nav === navKey) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
-    if (route.name === 'pravidla') syncAcc();
+    syncScrollers();
     updateCounts();
     renderTestBar();
     setMenu(false);
@@ -564,14 +578,14 @@
       </dl>
       <fieldset class="rating">
         <legend>Jak jednoduché to bylo? <span class="muted">1 = obtížné, 5 = velmi snadné</span></legend>
-        <div class="rating-opts">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="run-rating" value="${n}"${run.rating === n ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div>
+        <div class="rating-opts">${[1, 2, 3, 4, 5].map(n => `<label><input type="radio" name="run-rating" value="${n}"${run.rating === n ? ' checked="checked"' : ''} /><span>${n}</span></label>`).join('')}</div>
       </fieldset>
       <div class="field">
         <label for="run-note">Co bylo srozumitelné a co překáželo? <span class="muted">(nepovinné)</span></label>
         <textarea class="note" id="run-note" rows="2">${esc(run.note || '')}</textarea>
       </div>
       <p class="muted small">Zapiš výsledek do sdíleného formuláře. Tlačítko ho zkopíruje do schránky.</p>
-      <textarea class="copy-src" id="run-src" rows="3" readonly aria-label="Výsledek ke zkopírování">${esc(runLine(run))}</textarea>
+      <textarea class="copy-src" id="run-src" rows="3" readonly="readonly" aria-label="Výsledek ke zkopírování">${esc(runLine(run))}</textarea>
       <div class="dlg-actions">
         <button type="button" class="btn btn-primary" data-act="copy-run">Zkopírovat výsledek</button>
         <button type="button" class="btn btn-outline" data-act="close-dlg">Zavřít</button>
@@ -608,9 +622,9 @@
     $('#menu-backdrop').hidden = !open;
     btn.setAttribute('aria-expanded', String(open));
     btn.setAttribute('aria-label', open ? 'Zavřít menu' : 'Otevřít menu');
-    $('[data-icon="open"]', btn).hidden = open;
-    $('[data-icon="close"]', btn).hidden = !open;
-    document.body.style.overflow = open ? 'hidden' : '';
+    document.body.classList.toggle('menu-open', open);
+    /* Obsah pod otevřeným menu nejde zaměřit klávesnicí ani čtečkou */
+    ['#main', '#site-footer'].forEach(sel => { $(sel).inert = open; });
   }
 
   /* ---------- Události ---------- */
@@ -624,7 +638,14 @@
       return;
     }
     const act = el.dataset.act;
-    if (act === 'demo') {
+    if (act === 'acc') {
+      const i = Number(el.dataset.acc), open = el.getAttribute('aria-expanded') !== 'true';
+      if (open) accOpen.add(i); else accOpen.delete(i);
+      el.setAttribute('aria-expanded', String(open));
+      $('#' + el.getAttribute('aria-controls')).hidden = !open;
+      el.closest('.acc').classList.toggle('is-open', open);
+      syncScrollers();
+    } else if (act === 'demo') {
       const now = Date.now();
       DEMO_TIPS.forEach((t, i) => { tips[t.raceId] = Object.assign({}, t, { updatedAt: new Date(now - (i + 1) * 864e5).toISOString() }); });
       saveTips();
@@ -633,7 +654,7 @@
     } else if (act === 'ask-del') {
       $('#del-area').innerHTML = `<div class="confirm-box" role="group" aria-label="Potvrzení smazání">
         <p><b>Opravdu smazat všechny tipy?</b> Tuto akci nejde vrátit.</p>
-        <div class="confirm-row" style="margin-top:0"><button type="button" class="btn btn-primary btn-sm" data-act="do-del">Smazat tipy</button><button type="button" class="btn btn-outline btn-sm" data-act="no-del">Ponechat</button></div></div>`;
+        <div class="confirm-row"><button type="button" class="btn btn-primary btn-sm" data-act="do-del">Smazat tipy</button><button type="button" class="btn btn-outline btn-sm" data-act="no-del">Ponechat</button></div></div>`;
       $('[data-act="no-del"]').focus();
     } else if (act === 'do-del') {
       tips = {}; saveTips(); render(); toast('Tipy jsou smazané.');
@@ -671,7 +692,9 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('#menu-btn').getAttribute('aria-expanded') === 'true') { setMenu(false); $('#menu-btn').focus(); }
   });
-  $('#skip').addEventListener('click', () => { const h1 = $('#view h1'); (h1 || $('#main')).focus(); });
+  /* Odkaz „Přeskočit na obsah“: bez změny adresy (ta patří směrování) přesune zaměření na nadpis stránky */
+  $('#skip').addEventListener('click', e => { e.preventDefault(); const h1 = $('#view h1'); (h1 || $('#main')).focus(); });
+  $('#ab-dialog').addEventListener('close', () => { const h1 = $('#view h1'); if (h1) h1.focus({ preventScroll: true }); });
   $('#to-top').addEventListener('click', () => {
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: smooth ? 'smooth' : 'auto' });
