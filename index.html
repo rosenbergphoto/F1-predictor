@@ -13,7 +13,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Titillium+Web:wght@600;700;900&amp;display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&amp;family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;display=swap" />
 <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -22,6 +22,7 @@
 <header class="site-header" id="top">
   <div class="wrap header-inner">
     <a class="brand" href="#zavody" aria-label="F1 Predictor, přehled závodů">
+      <span class="brand-mark" aria-hidden="true"></span>
       <span class="brand-text">F1 Predictor</span>
     </a>
     <nav class="main-nav" aria-label="Hlavní navigace">
@@ -52,11 +53,13 @@
 <noscript><div class="wrap noscript-wrap"><p class="noscript">F1 Predictor potřebuje zapnutý JavaScript. Zapni ho v prohlížeči a stránku obnov.</p></div></noscript>
 
 <main id="main" tabindex="-1">
-  <div class="wrap" id="view">
+  <div id="view">
     <!-- Statický úvod pro vyhledávače a prohlížeče bez JavaScriptu; aplikace ho po načtení nahradí -->
     <header class="page-head">
-      <h1><span class="sr-only">F1 Predictor – tipování závodů Formule 1: </span>Tipni si pódium příští Grand Prix.</h1>
-      <p class="lead">Vyber závod, zvol první tři jezdce a zjisti, kolik bodů získáš.</p>
+      <div class="wrap head-inner">
+        <h1><span class="sr-only">F1 Predictor – tipování závodů Formule 1: </span>Tipni si pódium příští Grand Prix.</h1>
+        <p class="lead">Vyber závod, zvol první tři jezdce a zjisti, kolik bodů získáš.</p>
+      </div>
     </header>
   </div>
 </main>
