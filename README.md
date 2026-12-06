@@ -67,7 +67,7 @@ CSS i `favicon.svg` jsou validní. Vzhled je celý v `css/style.css`, v HTML nej
 
 Web nemá obsahové obrázky, takže nepotřebuje alternativní texty. Ikony jsou jen ozdobné a mají `aria-hidden`. Tlačítka, která obsahují jen ikonu, mají název v `aria-label`. Stav závodu i body jsou vždy napsané textem, ne jen odlišené barvou.
 
-Automatická kontrola nástrojem axe-core podle WCAG 2.2 AA nenašla žádnou chybu ve světlém ani tmavém režimu, na počítači ani na mobilu. Ručně bylo ověřeno toto:
+Automatická kontrola nástrojem axe-core podle WCAG 2.2 AA nenašla žádnou chybu ve světlém ani tmavém režimu, na počítači ani na mobilu. Zkontrolováno bylo i toto:
 
 - kontrast textu je aspoň 4,5 : 1,
 - všechno jde ovládat klávesnicí a zaměřený prvek je vidět,
