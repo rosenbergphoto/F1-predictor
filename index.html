@@ -22,13 +22,12 @@
 <header class="site-header" id="top">
   <div class="wrap header-inner">
     <a class="brand" href="#zavody" aria-label="F1 Predictor, přehled závodů">
-      <span class="brand-flag" aria-hidden="true"></span>
-      <span class="brand-text">F1 <span>Predictor</span></span>
+      <span class="brand-text">F1 Predictor</span>
     </a>
     <nav class="main-nav" aria-label="Hlavní navigace">
       <ul>
         <li><a href="#zavody" data-nav="zavody">Závody</a></li>
-        <li><a href="#moje-tipy" data-nav="moje-tipy">Moje tipy <span class="nav-count" data-count="" hidden="hidden"></span></a></li>
+        <li><a href="#moje-tipy" data-nav="moje-tipy">Moje tipy</a></li>
         <li><a href="#pravidla" data-nav="pravidla">Pravidla</a></li>
       </ul>
     </nav>
@@ -37,12 +36,11 @@
       <svg xmlns="http://www.w3.org/2000/svg" class="icon-close" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
     </button>
   </div>
-  <div class="checker" aria-hidden="true"></div>
   <div class="mobile-menu" id="mobile-menu" hidden="hidden">
     <nav aria-label="Menu">
       <ul>
         <li><a href="#zavody" data-nav="zavody">Závody</a></li>
-        <li><a href="#moje-tipy" data-nav="moje-tipy">Moje tipy <span class="nav-count" data-count="" hidden="hidden"></span></a></li>
+        <li><a href="#moje-tipy" data-nav="moje-tipy">Moje tipy</a></li>
         <li><a href="#pravidla" data-nav="pravidla">Pravidla</a></li>
       </ul>
     </nav>
@@ -57,7 +55,7 @@
   <div class="wrap" id="view">
     <!-- Statický úvod pro vyhledávače a prohlížeče bez JavaScriptu; aplikace ho po načtení nahradí -->
     <header class="page-head">
-      <h1><span class="h1-kicker">F1 Predictor – tipování závodů Formule 1</span>Tipni si pódium příští Grand Prix.</h1>
+      <h1><span class="sr-only">F1 Predictor – tipování závodů Formule 1: </span>Tipni si pódium příští Grand Prix.</h1>
       <p class="lead">Vyber závod, zvol první tři jezdce a zjisti, kolik bodů získáš.</p>
     </header>
   </div>
@@ -72,7 +70,7 @@
       </div>
       <div class="foot-right">
         <span>Tipy se ukládají jen v tomto prohlížeči.</span>
-        <span>Studentský projekt · ČZU PEF, předmět Internetové technologie (ETE32E)</span>
+        <span>Studentský projekt ČZU PEF do předmětu Internetové technologie (ETE32E)</span>
       </div>
     </div>
     <button type="button" class="to-top" id="to-top" aria-label="Zpět nahoru">
@@ -81,7 +79,7 @@
   </div>
 </footer>
 
-<div class="toast" id="toast" role="status" aria-live="polite"><span class="toast-icon" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="toast-text"></span></div>
+<div class="toast" id="toast" role="status" aria-live="polite"><span id="toast-text"></span></div>
 
 <dialog id="ab-dialog" aria-labelledby="ab-dlg-title"><div class="dlg-body" id="ab-dlg-body"></div></dialog>
 

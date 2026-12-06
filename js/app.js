@@ -2,7 +2,6 @@
   'use strict';
 
   /* ---------- Data (js/data.js) ---------- */
-  const TEAMS = F1_DATA.teams;
   const DRIVERS = F1_DATA.drivers;
   const RACES = F1_DATA.races;
   const DEMO_TIPS = F1_DATA.demoTips;
@@ -72,19 +71,11 @@
   }
 
   const ICON = {
-    check: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    lock: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>'
+    check: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
   const statusText = r => (isDone(r) ? 'vyhodnoceno' : 'připraveno');
-  const statusDot = r => `<span class="dot ${isDone(r) ? 'dot-done' : 'dot-ready'}" aria-hidden="true"></span>`;
-
-  function drv(id, p) {
-    const d = D[id];
-    if (!d) return '<span class="muted">—</span>';
-    const badge = p == null ? '' : ` <span class="pts pts-${p}" aria-hidden="true">${p ? '+' + p : '0'}</span><span class="sr-only">(${pts(p)})</span>`;
-    return `<span class="drv" style="--team:${TEAMS[d.team].color}"><span class="drv-code">${d.code}</span><span class="drv-name">${esc(d.name)}</span>${badge}</span>`;
-  }
+  const drv = id => (D[id] ? esc(D[id].name) : '–');
 
   /* ---------- Toast ---------- */
   let toastTimer;
@@ -107,7 +98,7 @@
           return `<li class="race-card${sel ? ' is-selected' : ''}">
             <p class="rc-round">Kolo ${pad2(r.round)}</p>
             <h3 class="rc-name">${esc(r.name)}</h3>
-            <p class="rc-status">${statusDot(r)}Stav: ${statusText(r)}</p>
+            <p class="rc-status">Stav: ${statusText(r)}</p>
             ${sel
               ? `<span class="btn btn-dark rc-btn" aria-current="true">${ICON.check}Vybráno</span>`
               : `<a class="btn btn-outline rc-btn" href="#tip-${r.id}">Vybrat závod<span class="sr-only">: ${esc(r.name)}</span></a>`}
@@ -125,7 +116,7 @@
             return `<tr class="${sel ? 'is-selected' : ''}">
               <td><span class="r-name">${esc(r.name)}</span><span class="r-sub-sm">Kolo ${pad2(r.round)} · ${statusText(r)}</span></td>
               <td class="c-round">${pad2(r.round)}</td>
-              <td class="c-status">${statusDot(r)}${statusText(r)}</td>
+              <td class="c-status">${statusText(r)}</td>
               <td class="c-act">${sel
                 ? `<span class="sel-mark" aria-current="true">${ICON.check}Vybráno</span>`
                 : `<a class="link-act" href="#tip-${r.id}">Vybrat<span class="sr-only">: ${esc(r.name)}</span></a>`}</td>
@@ -141,17 +132,14 @@
     const t = tips[r.id];
     const done = isDone(r);
     const saved = t && fmtDate(t.updatedAt) ? `<p class="muted small">Naposledy uloženo ${fmtDate(t.updatedAt)}</p>` : '';
-    const head = `<h2 id="tip-h" tabindex="-1">Tvůj tip — ${esc(r.name)}</h2>`;
+    const head = `<h2 id="tip-h" tabindex="-1">Tvůj tip – ${esc(r.name)}</h2>`;
 
     if (done && t) {
       const s = score(t, r.id), res = RESULTS[r.id];
-      const rows = [0, 1, 2].map(i => {
-        const why = s.per[i] === 3 ? 'přesné místo' : s.per[i] === 1 ? 'v TOP 3, jiné místo' : 'mimo TOP 3';
-        return `<tr><th scope="row">${i + 1}. místo</th><td>${drv([t.p1, t.p2, t.p3][i])}</td><td>${drv(res[i])}</td><td><span class="pts pts-${s.per[i]}">${s.per[i] ? '+' + s.per[i] : '0'}</span><span class="sr-only"> ${why}</span></td></tr>`;
-      }).join('');
+      const rows = [0, 1, 2].map(i => `<tr><th scope="row">${i + 1}. místo</th><td>${drv([t.p1, t.p2, t.p3][i])}</td><td>${drv(res[i])}</td><td>${pts(s.per[i])}</td></tr>`).join('');
       return `<section class="tip-panel" id="tip-panel" aria-labelledby="tip-h">
         ${head}
-        <p class="form-hint">${ICON.lock} Závod je vyhodnocený, tip už nejde změnit.</p>
+        <p class="form-hint">Závod je vyhodnocený, tip už nejde změnit.</p>
         <div class="score-wrap">
           <table class="score-table eval-table">
             <caption class="sr-only">Vyhodnocení tipu: ${esc(r.name)}</caption>
@@ -167,12 +155,12 @@
 
     const vals = t ? [t.p1, t.p2, t.p3] : ['', '', ''];
     const opts = sel => `<option value="">Vyber jezdce</option>` + DRIVERS_SORTED.map(d =>
-      `<option value="${d.id}"${d.id === sel ? ' selected="selected"' : ''}>${esc(d.name)} · #${d.no} · ${esc(TEAMS[d.team].name)}</option>`).join('');
+      `<option value="${d.id}"${d.id === sel ? ' selected="selected"' : ''}>${esc(d.name)}</option>`).join('');
 
     return `<section class="tip-panel" id="tip-panel" aria-labelledby="tip-h">
       ${head}
       <p class="form-hint">Každého jezdce vyber právě jednou. Pole s <span aria-hidden="true">*</span><span class="sr-only">hvězdičkou</span> jsou povinná.</p>
-      ${done ? '<p class="demo-note"><span><b>Ukázkový závod s výsledky.</b> Tip se po uložení hned vyhodnotí a pak už nejde změnit.</span></p>' : ''}
+      ${done ? '<p class="form-hint">Ukázkový závod s výsledky: tip se po uložení hned vyhodnotí a pak už nejde změnit.</p>' : ''}
       <form id="tip-form" novalidate="novalidate" aria-labelledby="tip-h">
         <div class="error-summary" id="form-error" role="alert" hidden="hidden"></div>
         <div class="tip-row">
@@ -197,7 +185,7 @@
     const sel = selId ? R[selId] : null;
     return `<div class="view">
       <header class="page-head">
-        <h1 tabindex="-1"><span class="h1-kicker">F1 Predictor – tipování závodů Formule 1</span>Tipni si pódium příští Grand Prix.</h1>
+        <h1 tabindex="-1"><span class="sr-only">F1 Predictor – tipování závodů Formule 1: </span>Tipni si pódium příští Grand Prix.</h1>
         <p class="lead">Vyber závod, zvol první tři jezdce a zjisti, kolik bodů získáš.</p>
       </header>
       <section class="pick" aria-labelledby="pick-h">
@@ -227,23 +215,21 @@
 
     const rows = list.map(t => {
       const r = R[t.raceId], s = score(t, t.raceId);
-      const p = s ? s.per : [null, null, null];
       return `<tr class="${flashId === t.raceId ? 'flash' : ''}">
         <td class="t-race">${esc(r.name)}</td><td>${pad2(r.round)}</td>
-        <td>${drv(t.p1, p[0])}</td><td>${drv(t.p2, p[1])}</td><td>${drv(t.p3, p[2])}</td>
+        <td>${drv(t.p1)}</td><td>${drv(t.p2)}</td><td>${drv(t.p3)}</td>
         <td>${s ? `<span class="t-pts">${pts(s.total)}</span>` : '<span class="t-pending">čeká na výsledky</span>'}</td>
         <td class="c-act">${s ? '' : editLink(t, 'btn-sm')}</td></tr>`;
     }).join('');
 
     const cards = list.map(t => {
       const r = R[t.raceId], s = score(t, t.raceId);
-      const p = s ? s.per : [null, null, null];
       return `<li class="tip-card${flashId === t.raceId ? ' flash' : ''}">
         <div><h3>${esc(r.name)}</h3><p class="muted small">Kolo ${pad2(r.round)}</p></div>
         <dl>
-          <dt>1. místo</dt><dd>${drv(t.p1, p[0])}</dd>
-          <dt>2. místo</dt><dd>${drv(t.p2, p[1])}</dd>
-          <dt>3. místo</dt><dd>${drv(t.p3, p[2])}</dd>
+          <dt>1. místo</dt><dd>${drv(t.p1)}</dd>
+          <dt>2. místo</dt><dd>${drv(t.p2)}</dd>
+          <dt>3. místo</dt><dd>${drv(t.p3)}</dd>
         </dl>
         ${s ? `<p>Body: <b>${pts(s.total)}</b></p>` : '<p class="muted">Body: čeká na výsledky</p>'}
         ${s ? '' : editLink(t, 'btn-block')}
@@ -305,7 +291,7 @@
         <li><span class="n" aria-hidden="true">3</span>Ulož tip a sleduj body</li>
       </ol>`;
     const storage = `<p>Tipy se ukládají jen v tomto prohlížeči. Po vymazání dat prohlížeče zmizí.</p>
-      <p class="muted small gap-top-sm">Závody, jezdci i výsledky jsou ukázková data prototypu. Nejde o oficiální kalendář, veřejný žebříček ani soutěž. Společný žebříček pro tipování s kamarády plánujeme ve verzi se serverem.</p>
+      <p class="muted small gap-top-sm">Závody, jezdci i výsledky jsou ukázková data, ne oficiální kalendář. Tipování s kamarády a společný žebříček přijdou ve verzi se serverem.</p>
       ${count ? `<div id="del-area"><div class="confirm-row"><button type="button" class="btn btn-danger btn-sm" data-act="ask-del">Smazat moje tipy (${count})</button></div></div>` : ''}`;
     return `<div class="view">
       <header class="page-head"><h1 tabindex="-1">Pravidla</h1><p class="lead">F1 Predictor je tipovací hra Formule 1. Tipneš pódium Grand Prix, tedy první tři jezdce, a za každého dostaneš body podle toho, kde skutečně dojel.</p></header>
@@ -341,51 +327,43 @@
   window.addEventListener('resize', () => { cancelAnimationFrame(resizeRaf); resizeRaf = requestAnimationFrame(syncScrollers); });
 
   function viewAB() {
-    const tp = TASK.picks;
     const runRows = runs.slice().reverse().map(x => `<tr><td>${esc(new Date(x.at).toLocaleString('cs-CZ', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }))}</td><td>${x.variant}</td><td>${fmt1(x.seconds)} s</td><td>${x.correct ? 'ano' : 'ne'}</td><td>${x.attempts}</td><td>${x.wrongRace}</td><td>${x.rating ? x.rating + '/5' : '–'}</td></tr>`).join('');
-    const sum = ['A', 'B'].map(v => {
+    const sumRows = ['A', 'B'].map(v => {
       const rs = runs.filter(x => x.variant === v);
       const rated = rs.filter(x => x.rating);
-      return {
-        v, n: rs.length, med: median(rs.map(x => x.seconds)),
-        ok: rs.length ? Math.round(rs.filter(x => x.correct).length / rs.length * 100) : null,
-        rating: rated.length ? rated.reduce((a, x) => a + x.rating, 0) / rated.length : null
-      };
-    });
-    const sumCards = sum.map(x => `<div class="stat ab-stat">
-        <span class="eyebrow">Varianta ${x.v} · ${x.v === 'A' ? 'mřížka' : 'seznam'}</span>
-        <strong>${x.med == null ? '–' : fmt1(x.med)}<span class="unit">s medián</span></strong>
-        <dl class="kv small"><dt>Účastníci</dt><dd>${x.n}</dd><dt>Úspěšnost</dt><dd>${x.ok == null ? '–' : x.ok + ' %'}</dd><dt>Jednoduchost</dt><dd>${x.rating == null ? '–' : fmt1(x.rating) + ' / 5'}</dd></dl>
-      </div>`).join('');
+      const med = median(rs.map(x => x.seconds));
+      const ok = rs.length ? Math.round(rs.filter(x => x.correct).length / rs.length * 100) + ' %' : '–';
+      const rating = rated.length ? fmt1(rated.reduce((a, x) => a + x.rating, 0) / rated.length) + ' / 5' : '–';
+      return `<tr><th scope="row">${v} (${v === 'A' ? 'mřížka' : 'seznam'})</th><td>${rs.length}</td><td>${med == null ? '–' : fmt1(med) + ' s'}</td><td>${ok}</td><td>${rating}</td></tr>`;
+    }).join('');
     return `<div class="view">
-      <header class="page-head"><p class="eyebrow">Pro tým a účastníky testu</p><h1 tabindex="-1">A/B test výběru závodu</h1>
+      <header class="page-head"><h1 tabindex="-1">A/B test výběru závodu</h1>
         <p class="lead">Varianta A ukazuje závody jako mřížku karet, varianta B jako řádkový seznam. Formulář, data a texty jsou v obou stejné.</p></header>
       <div class="ab-grid">
         <section class="panel" aria-labelledby="var-h">
           <h2 id="var-h">Varianta v tomto prohlížeči</h2>
-          <p class="muted small gap-bottom">${variantSrc === 'odkaz' ? 'Variantu určil odkaz, kterým se stránka otevřela.' : variantSrc === 'rucne' ? 'Varianta je přepnutá ručně.' : 'Aplikace ji přidělila náhodně při první návštěvě.'} Drží se i po obnovení stránky. Přepnutí slouží týmu k náhledu.</p>
+          <p class="muted small gap-bottom">${variantSrc === 'odkaz' ? 'Variantu určil odkaz, kterým se stránka otevřela.' : variantSrc === 'rucne' ? 'Varianta je přepnutá ručně.' : 'Aplikace ji přidělila náhodně při první návštěvě.'}</p>
           <div class="seg" role="group" aria-label="Varianta výběru závodu">
-            <button type="button" data-variant="A" aria-pressed="${variant === 'A'}"><b>A · mřížka</b><span>Karty s názvem GP</span></button>
-            <button type="button" data-variant="B" aria-pressed="${variant === 'B'}"><b>B · seznam</b><span>Řádkový seznam GP</span></button>
+            <button type="button" data-variant="A" aria-pressed="${variant === 'A'}"><b>A – mřížka</b><span>Karty s názvem GP</span></button>
+            <button type="button" data-variant="B" aria-pressed="${variant === 'B'}"><b>B – seznam</b><span>Řádkový seznam GP</span></button>
           </div>
-          <p class="muted small gap-top">Odkaz na konkrétní verzi: na konec adresy webu přidej <code>#varianta-a</code> (mřížka) nebo <code>#varianta-b</code> (seznam). Kdo odkaz otevře, uvidí jen tuhle verzi.</p>
+          <p class="muted small gap-top">Odkaz na konkrétní verzi: na konec adresy webu přidej <code>#varianta-a</code> (mřížka) nebo <code>#varianta-b</code> (seznam).</p>
           <div class="form-actions gap-top"><a class="btn btn-outline" href="#zavody">Zobrazit závody</a></div>
         </section>
         <section class="panel task-card" aria-labelledby="task-h">
           <h2 id="task-h">Úkol pro účastníka</h2>
           <p>Najdi <b>GP Itálie</b>, vyber tyto tři jezdce a ulož tip:</p>
-          <ol class="task-picks">${tp.map((id, i) => `<li><span class="pos-badge pos-${i + 1}" aria-hidden="true">${i + 1}</span><span class="sr-only">${i + 1}. místo:</span>${drv(id)}</li>`).join('')}</ol>
-          <p class="muted small">Čas běží od zobrazení stránky Závody do úspěšného uložení tipu. Případný dřívější tip na GP Itálie se smaže.</p>
+          <ol class="task-picks">${TASK.picks.map((id, i) => `<li>${i + 1}. místo: <b>${drv(id)}</b></li>`).join('')}</ol>
+          <p class="muted small">Čas běží od zobrazení stránky Závody do úspěšného uložení tipu. Dřívější tip na GP Itálie se smaže.</p>
           <div class="form-actions">${test
             ? '<button type="button" class="btn btn-primary" data-act="resume">Pokračovat v úkolu</button><button type="button" class="btn btn-text" data-act="cancel-test">Zrušit test</button>'
             : `<button type="button" class="btn btn-primary" data-act="start">Začít úkol (varianta ${variant})</button>`}</div>
         </section>
       </div>
-      <section aria-labelledby="runs-h">
+      <section class="ab-results" aria-labelledby="runs-h">
         <div class="section-head"><h2 id="runs-h">Výsledky z tohoto zařízení</h2>
           ${runs.length ? '<div class="form-actions"><button type="button" class="btn btn-outline btn-sm" data-act="copy-runs">Zkopírovat jako tabulku</button><button type="button" class="btn btn-text btn-sm" data-act="clear-runs">Smazat výsledky</button></div>' : ''}</div>
-        ${runs.length ? `<div class="ab-sum">${sumCards}</div>
-          <p class="muted small ab-note">Pilotní výsledky z tohoto zařízení, ne statisticky průkazné. Vzorek podle studie: 6–8 lidí na variantu.</p>
+        ${runs.length ? `<div class="table-wrap"><table><caption class="sr-only">Souhrn variant A/B testu</caption><thead><tr><th scope="col">Varianta</th><th scope="col">Účastníci</th><th scope="col">Medián času</th><th scope="col">Úspěšnost</th><th scope="col">Jednoduchost</th></tr></thead><tbody>${sumRows}</tbody></table></div>
           <div class="table-wrap"><table><caption class="sr-only">Výsledky A/B testu z tohoto zařízení</caption><thead><tr><th scope="col">Kdy</th><th scope="col">Varianta</th><th scope="col">Čas</th><th scope="col">Správní jezdci</th><th scope="col">Pokusy o odeslání</th><th scope="col">Chybná volba GP</th><th scope="col">Jednoduchost</th></tr></thead><tbody>${runRows}</tbody></table></div>
           <textarea class="sr-only" id="runs-src" readonly="readonly" tabindex="-1" aria-hidden="true" aria-label="Výsledky ke zkopírování"></textarea>`
           : '<p class="muted">Zatím tu nejsou žádné výsledky. Po dokončení úkolu se tu objeví čas a varianta.</p>'}
@@ -410,9 +388,9 @@
 
   const TITLES = {
     zavody: 'F1 Predictor – tipování závodů Formule 1',
-    'moje-tipy': 'Moje tipy · F1 Predictor',
-    pravidla: 'Pravidla tipování · F1 Predictor',
-    'ab-test': 'A/B test · F1 Predictor'
+    'moje-tipy': 'Moje tipy – F1 Predictor',
+    pravidla: 'Pravidla tipování – F1 Predictor',
+    'ab-test': 'A/B test – F1 Predictor'
   };
 
   function render() {
@@ -423,7 +401,7 @@
     if (route.name === 'tip') {
       if (test && route.id !== TASK.raceId) { test.wrongRace += 1; saveTest(); }
       view.innerHTML = viewRaces(route.id);
-      document.title = `Tipování ${R[route.id].name} · F1 Predictor`;
+      document.title = `Tipování ${R[route.id].name} – F1 Predictor`;
       bindTipForm(route.id);
     } else {
       view.innerHTML = route.name === 'moje-tipy' ? viewMyTips()
@@ -460,10 +438,7 @@
   }
 
   function updateCounts() {
-    const n = Object.keys(tips).length;
-    $$('[data-count]').forEach(el => { el.textContent = n; el.hidden = n === 0; });
-    const ab = $('#ab-link');
-    ab.textContent = `A/B test · varianta ${variant}`;
+    $('#ab-link').textContent = `A/B test (varianta ${variant})`;
   }
 
   /* ---------- Formulář tipu ---------- */
@@ -476,7 +451,7 @@
 
     const setErr = (i, msg) => {
       const s = sels[i], p = $('#p' + (i + 1) + '-err', form);
-      if (msg) { s.setAttribute('aria-invalid', 'true'); p.innerHTML = `<span class="err-icon" aria-hidden="true">!</span><span>${msg}</span>`; p.hidden = false; }
+      if (msg) { s.setAttribute('aria-invalid', 'true'); p.textContent = msg; p.hidden = false; }
       else { s.removeAttribute('aria-invalid'); p.hidden = true; p.textContent = ''; }
     };
 
@@ -500,7 +475,7 @@
     function show(res) {
       res.errs.forEach((m, i) => setErr(i, m));
       if (res.summaryMsg) {
-        summary.innerHTML = `<span class="err-icon" aria-hidden="true">!</span><span>${res.summaryMsg}</span>`;
+        summary.textContent = res.summaryMsg;
         summary.hidden = false;
       } else { summary.hidden = true; summary.textContent = ''; }
     }
@@ -538,7 +513,7 @@
     const bar = $('#test-bar');
     if (!test) { bar.hidden = true; bar.innerHTML = ''; return; }
     const names = TASK.picks.map((id, i) => `${i + 1}. ${esc(D[id].name)}`).join(', ');
-    bar.innerHTML = `<div class="wrap"><p><strong>Úkol</strong>Najdi GP Itálie a tipni ${names}.</p><button type="button" data-act="cancel-test">Ukončit test</button></div>`;
+    bar.innerHTML = `<div class="wrap"><p><strong>Úkol:</strong> Najdi GP Itálie a tipni ${names}.</p><button type="button" data-act="cancel-test">Ukončit test</button></div>`;
     bar.hidden = false;
   }
 
@@ -568,8 +543,8 @@
   function showResultDialog(run) {
     const dlg = $('#ab-dialog');
     $('#ab-dlg-body').innerHTML = `
-      <p class="eyebrow">Úkol dokončen · varianta ${run.variant} (${run.variant === 'A' ? 'mřížka' : 'seznam'})</p>
-      <h2 id="ab-dlg-title">Tvůj čas</h2>
+      <h2 id="ab-dlg-title">Úkol dokončen</h2>
+      <p class="muted small">Varianta ${run.variant} (${run.variant === 'A' ? 'mřížka' : 'seznam'}), tvůj čas:</p>
       <p class="dlg-time">${fmt1(run.seconds)}<span>s</span></p>
       <dl class="kv">
         <dt>Správní jezdci</dt><dd>${run.correct ? 'ano' : 'ne'}</dd>
