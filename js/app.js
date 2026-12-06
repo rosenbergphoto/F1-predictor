@@ -342,15 +342,15 @@
       <div class="ab-grid">
         <section class="panel" aria-labelledby="var-h">
           <h2 id="var-h">Varianta v tomto prohlížeči</h2>
-          <p class="muted small gap-bottom">${variantSrc === 'odkaz' ? 'Variantu určil odkaz, kterým se stránka otevřela.' : variantSrc === 'rucne' ? 'Varianta je přepnutá ručně.' : 'Aplikace ji přidělila náhodně při první návštěvě.'}</p>
+          <p class="muted small">${variantSrc === 'odkaz' ? 'Variantu určil odkaz, kterým se stránka otevřela.' : variantSrc === 'rucne' ? 'Varianta je přepnutá ručně.' : 'Aplikace ji přidělila náhodně při první návštěvě.'}</p>
           <div class="seg" role="group" aria-label="Varianta výběru závodu">
             <button type="button" data-variant="A" aria-pressed="${variant === 'A'}"><b>A – mřížka</b><span>Karty s názvem GP</span></button>
             <button type="button" data-variant="B" aria-pressed="${variant === 'B'}"><b>B – seznam</b><span>Řádkový seznam GP</span></button>
           </div>
-          <p class="muted small gap-top">Odkaz na konkrétní verzi: na konec adresy webu přidej <code>#varianta-a</code> (mřížka) nebo <code>#varianta-b</code> (seznam).</p>
-          <div class="form-actions gap-top"><a class="btn btn-outline" href="#zavody">Zobrazit závody</a></div>
+          <p class="muted small">Odkaz na konkrétní verzi: na konec adresy webu přidej <code>#varianta-a</code> (mřížka) nebo <code>#varianta-b</code> (seznam).</p>
+          <div class="form-actions"><a class="btn btn-outline" href="#zavody">Zobrazit závody</a></div>
         </section>
-        <section class="panel task-card" aria-labelledby="task-h">
+        <section class="panel" aria-labelledby="task-h">
           <h2 id="task-h">Úkol pro účastníka</h2>
           <p>Najdi <b>GP Itálie</b>, vyber tyto tři jezdce a ulož tip:</p>
           <ol class="task-picks">${TASK.picks.map((id, i) => `<li>${i + 1}. místo: <b>${drv(id)}</b></li>`).join('')}</ol>

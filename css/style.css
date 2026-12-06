@@ -73,8 +73,6 @@ a { color: inherit; }
 .small { font-size: .875rem; }
 .num { font-variant-numeric: tabular-nums; }
 .gap-top-sm { margin-top: .6rem; }
-.gap-top { margin-top: 1rem; }
-.gap-bottom { margin-bottom: 1rem; }
 
 /* Skip link */
 .skip-link {
@@ -289,7 +287,10 @@ tr.flash td { animation: flash 2.2s ease-out 1; }
 .confirm-box { margin-top: .9rem; padding: .9rem 1rem; border: 1px solid var(--accent); border-radius: var(--r); background: var(--accent-soft); display: flex; flex-direction: column; gap: .7rem; }
 
 /* A/B page */
-.ab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.ab-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.25rem; align-items: stretch; }
+/* Oba panely jsou stejně vysoké, tlačítko drží u spodního okraje */
+.ab-grid .panel { display: flex; flex-direction: column; gap: .9rem; }
+.ab-grid .panel > .form-actions { margin-top: auto; }
 .seg { display: inline-grid; grid-template-columns: 1fr 1fr; border: 1.5px solid var(--line-strong); border-radius: var(--r); overflow: hidden; width: 100%; }
 .seg button {
   background: var(--surface); color: var(--ink); border: 0; padding: .8rem .9rem; cursor: pointer; text-align: left;
@@ -298,12 +299,10 @@ tr.flash td { animation: flash 2.2s ease-out 1; }
 .seg button + button { border-left: 1.5px solid var(--line-strong); }
 .seg button b { font: 700 1.05rem var(--font-display); }
 .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-.task-card { display: flex; flex-direction: column; gap: .9rem; }
 .task-picks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .3rem; }
 .ab-results { display: flex; flex-direction: column; gap: 1rem; }
 .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
 .ab-results th[scope="row"] { background: none; text-transform: none; letter-spacing: 0; font: 600 1rem var(--font-body); color: var(--ink); border-top: 1px solid var(--line); }
-.ab-grid h2 { margin-bottom: .6rem; }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; margin: 0; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
