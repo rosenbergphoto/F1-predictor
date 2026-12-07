@@ -28,6 +28,9 @@
 
   let tips = store.get(K.tips, {});
   if (!tips || typeof tips !== 'object') tips = {};
+  /* Tipy s neznámým závodem nebo jezdcem (uložené se starší verzí dat) se zahodí */
+  const knownTips = Object.fromEntries(Object.entries(tips).filter(([, t]) => t && R[t.raceId] && [t.p1, t.p2, t.p3].every(id => D[id])));
+  if (Object.keys(knownTips).length !== Object.keys(tips).length) { tips = knownTips; store.set(K.tips, tips); }
   let variant = store.get(K.variant, null);
   /* Jak byla varianta přidělena: 'nahodne' (první návštěva), 'odkaz' (#varianta-a / #varianta-b), 'rucne' (přepínač) */
   let variantSrc = store.get(K.variantSrc, 'nahodne');
@@ -305,7 +308,7 @@
         <li><span class="n" aria-hidden="true">3</span>Ulož tip a sleduj body</li>
       </ol>`;
     const storage = `<p>Tipy se ukládají jen v tomto prohlížeči. Po vymazání dat prohlížeče zmizí.</p>
-      <p class="muted small gap-top-sm">Závody, jezdci i výsledky jsou ukázková data, ne oficiální kalendář. Tipování s kamarády a společný žebříček přijdou ve verzi se serverem.</p>
+      <p class="muted small gap-top-sm">Jezdci odpovídají sezóně 2026. Výsledky a pořadí závodů jsou ukázkové, ne oficiální. Tipování s kamarády a společný žebříček přijdou ve verzi se serverem.</p>
       ${count ? `<div id="del-area"><div class="confirm-row"><button type="button" class="btn btn-danger btn-sm" data-act="ask-del">Smazat moje tipy (${count})</button></div></div>` : ''}`;
     return `<div class="view">
       ${pageHead('Pravidla', 'F1 Predictor je tipovací hra Formule 1. Tipneš pódium Grand Prix, tedy první tři jezdce, a za každého dostaneš body podle toho, kde skutečně dojel.')}

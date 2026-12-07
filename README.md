@@ -42,7 +42,7 @@ Datový model odpovídá kapitole 6 studie.
 | Výsledek | `raceId`, `p1`, `p2`, `p3` | `js/data.js` |
 | Tip | `raceId`, `p1`, `p2`, `p3`, `updatedAt` | `localStorage` (`f1p.tips`) |
 
-Jezdci jsou smyšlení a kalendář není oficiální. V `localStorage` je kromě tipů uložená i přidělená varianta (`f1p.variant`) a výsledky A/B testu (`f1p.abRuns`). Všechno zůstává jen v prohlížeči uživatele.
+Jezdci odpovídají startovnímu poli sezóny 2026 (22 jezdců). Výsledky a kalendář jsou ukázkové, ne oficiální. V `localStorage` je kromě tipů uložená i přidělená varianta (`f1p.variant`) a výsledky A/B testu (`f1p.abRuns`). Všechno zůstává jen v prohlížeči uživatele.
 
 ## A/B test
 
